@@ -834,7 +834,6 @@ document.getElementById("computerNewGameButton").addEventListener("click", newGa
 
 // ----- משתנים של המשחק ברשת -----
 
-let SERVER_PORT = 8765;     // הפורט של השרת (צריך להיות זהה לזה שבקובץ server.py)
 let socket = null;          // החיבור לשרת (WebSocket)
 let myRole = "";            // התפקיד שלי: "creator" = יוצר הצירוף, "guesser" = המנחש
 let netSecret = [];         // הצירוף שיוצר הצירוף בונה (0 = קובייה ריקה)
@@ -878,42 +877,27 @@ function networkButtonClicked() {
 
 // פועלת כשלוחצים על "התחבר"
 function netConnectClicked() {
-    let address = document.getElementById("serverAddress").value;
-
-    // מנקים את הכתובת מטעויות נפוצות, כדי שיישאר רק המחשב והפורט (למשל 192.168.1.15:8765):
-    address = address.trim();                      // רווחים בהתחלה ובסוף
-    address = address.replace("http://", "");      // אם כתבו http:// בהתחלה
-    address = address.replace("https://", "");
-    address = address.replace("ws://", "");
-    address = address.split("/")[0];               // אם יש "/" בסוף
-    if (address == "") {
-        address = location.host;                   // השרת שממנו הגיע הדף
-    }
-    if (address.indexOf(":") == -1 && location.port != "") {
-        address = address + ":" + SERVER_PORT;     // אם לא כתבו פורט - מוסיפים את הפורט של השרת
-    }
-    document.getElementById("serverAddress").value = address;
-
     // אם כבר יש חיבור פתוח מניסיון קודם - סוגרים אותו לפני שמתחברים מחדש
     if (socket != null) {
         socket.close();
     }
 
-    showMessage("netStatus", "מתחבר לשרת " + address + "...");
+    showMessage("netStatus", "מתחבר לשרת...");
 
-    // יוצרים חיבור WebSocket לשרת, למשל: ws://192.168.1.15:8765/ws?token=...
+    // מתחברים לאותו שרת שממנו הגיע האתר. location.host = הכתובת של האתר שפתוח עכשיו,
+    // למשל bulls-game.onrender.com. לכן לא צריך לדעת IP ולא צריך להיות באותה רשת.
     // ה-token אומר לשרת מי המשתמש, כדי שהמשחק יישמר בהיסטוריה של שני השחקנים.
-    // אם האתר נפתח בחיבור מאובטח (https) - גם החיבור לשרת צריך להיות מאובטח (wss).
+    // אם האתר נפתח בחיבור מאובטח (https, כמו ב-Render) - גם החיבור לשרת צריך להיות מאובטח (wss).
     let protocol = "ws://";
     if (location.protocol == "https:") {
         protocol = "wss://";
     }
-    socket = new WebSocket(protocol + address + "/ws?token=" + token);
+    socket = new WebSocket(protocol + location.host + "/ws?token=" + token);
 
     // מחברים פונקציות לאירועים של החיבור
     socket.addEventListener("message", netMessageReceived);   // הגיעה הודעה מהשרת
     socket.addEventListener("error", function () {            // החיבור נכשל
-        showMessage("netStatus", "לא הצלחתי להתחבר לשרת. בדוק שהשרת פועל ושהכתובת נכונה.");
+        showMessage("netStatus", "לא הצלחתי להתחבר לשרת. נסה שוב בעוד רגע.");
     });
 }
 
@@ -1951,10 +1935,8 @@ function closeGameDetail() {
 // אם הדף נפתח כקובץ (לחיצה כפולה) ולא דרך השרת - ההתחברות לא תעבוד, ומסבירים למה.
 // אחרת: אם המשתמש כבר התחבר בעבר - בודקים עם השרת שה-token עדיין טוב, ונכנסים ישר.
 function startPage() {
-    document.getElementById("serverAddress").value = location.host;
-
     if (location.protocol == "file:") {
-        showMessage("loginMessage", "צריך לפתוח את המשחק דרך השרת: הפעל את server.py ופתח בדפדפן את הכתובת http://localhost:8765");
+        showMessage("loginMessage", "צריך לפתוח את המשחק דרך הכתובת של השרת (למשל הכתובת של האתר ב-Render), ולא כקובץ.");
         document.getElementById("loginButton").style.display = "none";
         return;
     }

@@ -1,54 +1,62 @@
 # =====================================================
 # בול פגיעה - יאיר טפר
-# השרת: האתר, התחברות משתמשים, שמירת משחקים, ומשחק ברשת
+# השרת: האתר, התחברות, שמירת משחקים, ומשחק ברשת
 # =====================================================
 #
-# השרת עושה ארבעה דברים, וכולם על אותו פורט:
-# 1. שולח לדפדפן את האתר עצמו (index.html ו-script.js).
-#    לכן פותחים את המשחק בכתובת של השרת, למשל http://localhost:8765
-# 2. התחברות: מקבל שם משתמש וסיסמה ובודק אותם מול מסד הנתונים (database.py).
-# 3. משחקים: שומר כל משחק שנגמר, ומחזיר לכל משתמש את ההיסטוריה שלו.
-# 4. משחק ברשת: שני שחקנים מתחברים דרך WebSocket, כמו קודם.
-#    השרת שומר את הצירוף אצלו ולא שולח אותו למנחש, בודק כל ניחוש,
-#    ובסוף המשחק שומר אותו בהיסטוריה של שני השחקנים.
+# מה השרת עושה? הוא מחכה לבקשות מהדפדפנים ועונה להן. יש ארבעה סוגי בקשות:
+#   1. "תן לי את האתר"        -> שולח את index.html ואת script.js
+#   2. "תחבר אותי"            -> בודק שם משתמש וסיסמה במסד הנתונים (/api/login)
+#   3. "שמור משחק" / "היסטוריה" -> שומר משחק או מחזיר את כל המשחקים של המשתמש (/api/games)
+#   4. משחק ברשת              -> חיבור WebSocket שנשאר פתוח בין שני שחקנים (/ws)
 #
-# הדפדפן מדבר עם השרת בבקשות שכתובתן מתחילה ב-/api/, וכל ההודעות הן בפורמט JSON.
+# למה צריך שרת בשביל מסד הנתונים? כי הדפדפן לא יכול לדבר ישר עם מסד הנתונים:
+# הסיסמה של מסד הנתונים הייתה נחשפת לכל מי שפותח את האתר. לכן הדפדפן מבקש מהשרת,
+# והשרת (שרק הוא יודע את הסיסמה) מדבר עם מסד הנתונים.
 #
-# התקנה (פעם אחת):   pip install -r requirements.txt
-# הפעלה:              python server.py
+# הדפדפן והשרת מדברים בטקסט בפורמט JSON, למשל: {"username": "dana", "password": "1234"}
+#
+# async / await: השרת מטפל בהרבה שחקנים באותו זמן. async אומר שהפונקציה יכולה "לחכות"
+# (await) למשהו - למשל להודעה מהשחקן - ובזמן הזה השרת ממשיך לטפל בשחקנים אחרים.
+#
+# התקנה (פעם אחת):  pip install -r requirements.txt
+# הפעלה:             python server.py   (צריך שיהיה משתנה סביבה DATABASE_URL)
 
 import json          # הופכת טקסט JSON למילון (dict) של פייתון ובחזרה
-import os            # כדי לקרוא משתני סביבה (הפורט, כש-Render מריץ את השרת)
-import socket        # משמשת רק כדי למצוא את כתובת ה-IP של המחשב ברשת
+import os            # כדי לקרוא משתני סביבה
 from aiohttp import web, WSMsgType   # הספרייה של השרת: בקשות רגילות + WebSocket
 
-import database      # הקובץ database.py שלנו
+import database      # הקובץ database.py שלנו - כל מה שקשור למסד הנתונים
 
-PORT = int(os.environ.get("PORT", "8765"))   # Render קובע את הפורט בעצמו; אצלנו 8765
+# הפורט שהשרת מקשיב בו. Render קובע את הפורט בעצמו (במשתנה הסביבה PORT).
+# אצלנו במחשב, אם אין PORT - משתמשים ב-8765.
+PORT = int(os.environ.get("PORT", "8765"))
+
 MAX_ATTEMPTS = 7     # מספר הניסיונות של המנחש במשחק ברשת
 
-# ----- משתנים של המשחק ברשת -----
-players = []        # החיבורים של השחקנים. players[0] = יוצר הצירוף, players[1] = המנחש
-player_names = []   # שמות המשתמשים של השחקנים, באותו סדר
-player_tokens = []  # ה-token של כל שחקן, באותו סדר (כדי לשמור את המשחק אצל כל אחד מהם)
-secret = []         # הצירוף הסודי - רשימה של מספרי צבעים
-spots = 0           # מספר המקומות בצירוף
-colors = 0          # מספר הצבעים במשחק
-attempt = 0         # מספר הניסיון הנוכחי של המנחש
-moves = []          # כל הניחושים והמשובים של המשחק הנוכחי (כדי לשמור אותם בסוף)
+# כל המידע על המשחק ברשת שמתנהל עכשיו, במילון אחד:
+game = {
+    "players": [],   # החיבורים של השחקנים: [0] = יוצר הצירוף, [1] = המנחש
+    "names": [],     # שמות המשתמשים של השחקנים, באותו סדר
+    "tokens": [],    # כרטיסי הכניסה של השחקנים, באותו סדר (כדי לשמור את המשחק אצל כל אחד)
+    "secret": [],    # הצירוף הסודי - רשימה של מספרי צבעים
+    "spots": 0,      # מספר המקומות בצירוף
+    "colors": 0,     # מספר הצבעים במשחק
+    "attempt": 0,    # מספר הניסיון הנוכחי של המנחש
+    "moves": [],     # כל הניחושים והמשובים (כדי לשמור אותם בהיסטוריה בסוף)
+}
 
 
 # =====================================================
-# חלק 1: האתר עצמו
+# חלק 1: שליחת האתר לדפדפן
 # =====================================================
 
 async def index_page(request):
-    """שולחת לדפדפן את הדף הראשי"""
+    """הדף הראשי - כשנכנסים לכתובת של השרת"""
     return web.FileResponse("index.html")
 
 
 async def script_file(request):
-    """שולחת לדפדפן את קובץ ה-JavaScript"""
+    """קובץ ה-JavaScript של האתר"""
     return web.FileResponse("script.js")
 
 
@@ -57,16 +65,18 @@ async def script_file(request):
 # =====================================================
 
 def get_token(request):
-    """מוציאה את ה-token מהבקשה. הדפדפן שולח אותו בכותרת בשם Authorization."""
+    """מוציאה את כרטיס הכניסה (token) מהבקשה.
+    הדפדפן שולח אותו בכותרת (header) בשם Authorization, בצורה: "Bearer <token>".
+    מחזירה את ה-token, או "" אם אין."""
     header = request.headers.get("Authorization", "")
     if header.startswith("Bearer "):
-        return header[7:]
+        return header[7:]            # מורידים את 7 התווים הראשונים ("Bearer ")
     return ""
 
 
 async def api_login(request):
     """התחברות. אם שם המשתמש חדש - נוצר משתמש חדש עם הסיסמה הזו."""
-    data = await request.json()
+    data = await request.json()      # קוראים את מה שהדפדפן שלח (JSON -> מילון)
     username = str(data.get("username", "")).strip()
     password = str(data.get("password", ""))
 
@@ -79,12 +89,13 @@ async def api_login(request):
     token, is_new = database.login_or_register(username, password)
     if token is None:
         return web.json_response({"ok": False, "error": "הסיסמה שגויה"})
-    print("User logged in:", username, "(new user)" if is_new else "")
+
+    print("User logged in:", username)
     return web.json_response({"ok": True, "token": token, "username": username, "isNew": is_new})
 
 
 async def api_me(request):
-    """בודקת אם ה-token עדיין טוב (כשפותחים את האתר שוב), ומחזירה את שם המשתמש"""
+    """כשפותחים את האתר שוב: בודקת אם כרטיס הכניסה ששמור בדפדפן עדיין טוב"""
     user = database.get_user(get_token(request))
     if user is None:
         return web.json_response({"ok": False})
@@ -92,7 +103,7 @@ async def api_me(request):
 
 
 async def api_logout(request):
-    """התנתקות - מוחקים את ה-token"""
+    """התנתקות - מוחקים את כרטיס הכניסה"""
     database.logout(get_token(request))
     return web.json_response({"ok": True})
 
@@ -107,14 +118,17 @@ async def api_save_game(request):
     user = database.get_user(get_token(request))
     if user is None:
         return web.json_response({"ok": False, "error": "לא מחובר"})
-    user_id, username = user
+    user_id = user[0]
+    username = user[1]
+
     data = await request.json()
 
     mode = data.get("mode")
-    if mode not in ["regular", "computer", "paper"]:
+    if mode != "regular" and mode != "computer" and mode != "paper":
         return web.json_response({"ok": False, "error": "סוג משחק לא מוכר"})
 
-    # נגד מי שיחקו: במשחק הרגיל הצירוף יכול להיות של המחשב או של שחקן אחר באותו מחשב
+    # נגד מי שיחקו: במשחק הרגיל הצירוף יכול להיות של שחקן אחר באותו מחשב,
+    # ובכל שאר המקרים - של המחשב
     if mode == "regular" and data.get("against") == "player":
         opponent = "שחקן אחר"
     else:
@@ -126,12 +140,8 @@ async def api_save_game(request):
     else:
         winner = opponent
 
-    rows = data.get("rows", [])
-    if not isinstance(rows, list) or len(rows) > 20:
-        return web.json_response({"ok": False, "error": "רשימת ניחושים לא תקינה"})
-
-    database.save_game(user_id, mode, opponent, int(data.get("spots", 0)), int(data.get("colors", 0)),
-                       data.get("secret"), winner, rows)
+    database.save_game(user_id, mode, opponent, int(data.get("spots")), int(data.get("colors")),
+                       data.get("secret"), winner, data.get("rows"))
     return web.json_response({"ok": True})
 
 
@@ -140,7 +150,8 @@ async def api_get_games(request):
     user = database.get_user(get_token(request))
     if user is None:
         return web.json_response({"ok": False, "error": "לא מחובר"})
-    return web.json_response({"ok": True, "username": user[1], "games": database.get_games(user[0])})
+    games = database.get_games(user[0])
+    return web.json_response({"ok": True, "games": games})
 
 
 # =====================================================
@@ -149,9 +160,8 @@ async def api_get_games(request):
 
 def get_feedback(guess):
     """משווה ניחוש לצירוף הסודי ומחזירה רשימת משוב באותו אורך:
-    "green" = צבע נכון במקום הנכון
-    "yellow" = הצבע קיים בצירוף אבל במקום אחר
-    "gray" = הצבע לא קיים בצירוף"""
+    "green" = צבע נכון במקום הנכון, "yellow" = הצבע קיים אבל במקום אחר, "gray" = לא קיים"""
+    secret = game["secret"]
     feedback = []
     for i in range(len(guess)):
         if guess[i] == secret[i]:
@@ -169,36 +179,35 @@ async def send(player, message):
 
 
 async def send_to_all(message):
-    """שולחת הודעה לכל השחקנים המחוברים"""
-    for player in players:
+    """שולחת הודעה לשני השחקנים"""
+    for player in game["players"]:
         await send(player, message)
 
 
-def save_network_game(won):
+def save_network_game(guesser_won):
     """שומרת משחק ברשת שנגמר - בהיסטוריה של שני השחקנים.
-    won = True אם המנחש פיצח את הצירוף."""
-    creator_name = player_names[0]
-    guesser_name = player_names[1]
-    if won:
-        winner = guesser_name
+    guesser_won = True אם המנחש פיצח את הצירוף (ואז הוא המנצח), אחרת יוצר הצירוף ניצח."""
+    if guesser_won:
+        winner = game["names"][1]
     else:
-        winner = creator_name
+        winner = game["names"][0]
+
+    # שומרים פעמיים: פעם אצל יוצר הצירוף (שחקן 0) ופעם אצל המנחש (שחקן 1).
+    # היריב של כל שחקן הוא השחקן השני.
     for i in range(2):
-        user = database.get_user(player_tokens[i])
+        user = database.get_user(game["tokens"][i])
         if user is not None:
-            # היריב של כל שחקן הוא השחקן השני
-            opponent = player_names[1 - i]
-            database.save_game(user[0], "network", opponent, spots, colors, secret, winner, moves)
+            opponent = game["names"][1 - i]
+            database.save_game(user[0], "network", opponent, game["spots"], game["colors"],
+                               game["secret"], winner, game["moves"])
 
 
 async def websocket_handler(request):
-    """הפונקציה הזו רצה בנפרד לכל שחקן שמתחבר, כל עוד הוא מחובר"""
-    global secret, spots, colors, attempt, moves
-
+    """רצה בנפרד לכל שחקן שמתחבר למשחק ברשת, כל עוד הוא מחובר"""
     websocket = web.WebSocketResponse()
     await websocket.prepare(request)
 
-    # רק משתמש מחובר יכול לשחק ברשת. ה-token מגיע בכתובת: /ws?token=...
+    # רק משתמש מחובר יכול לשחק ברשת. כרטיס הכניסה מגיע בכתובת: /ws?token=...
     token = request.query.get("token", "")
     user = database.get_user(token)
     if user is None:
@@ -207,78 +216,79 @@ async def websocket_handler(request):
         return websocket
 
     # אם כבר יש שני שחקנים - אין מקום לשחקן נוסף
-    if len(players) >= 2:
+    if len(game["players"]) >= 2:
         await send(websocket, {"type": "full"})
         await websocket.close()
         return websocket
 
-    # מוסיפים את השחקן לרשימה ואומרים לו מה התפקיד שלו
-    players.append(websocket)
-    player_names.append(user[1])
-    player_tokens.append(token)
-    if len(players) == 1:
+    # מוסיפים את השחקן ואומרים לו מה התפקיד שלו
+    game["players"].append(websocket)
+    game["names"].append(user[1])
+    game["tokens"].append(token)
+
+    if len(game["players"]) == 1:
         print("Player 1 (code creator) connected:", user[1])
         await send(websocket, {"type": "role", "role": "creator"})
     else:
         print("Player 2 (guesser) connected:", user[1])
-        await send(websocket, {"type": "role", "role": "guesser", "partner": player_names[0]})
-        await send(players[0], {"type": "partner", "partner": user[1]})
+        await send(websocket, {"type": "role", "role": "guesser"})
+        await send(game["players"][0], {"type": "partner", "partner": user[1]})
         # אם יוצר הצירוף כבר שלח צירוף - המנחש יכול להתחיל מיד
-        if len(secret) > 0:
-            await send(websocket, {"type": "start", "spots": spots, "colors": colors})
+        if len(game["secret"]) > 0:
+            await send(websocket, {"type": "start", "spots": game["spots"], "colors": game["colors"]})
 
     try:
-        # הלולאה מקבלת כל הודעה שהשחקן הזה שולח
+        # הלולאה מקבלת כל הודעה שהשחקן הזה שולח, עד שהוא מתנתק
         async for msg in websocket:
             if msg.type != WSMsgType.TEXT:
                 continue
             message = json.loads(msg.data)
 
             # יוצר הצירוף שלח את הצירוף הסודי
-            if message["type"] == "secret" and websocket == players[0]:
-                secret = message["secret"]
-                spots = message["spots"]
-                colors = message["colors"]
-                attempt = 0
-                moves = []
-                print("Secret code received:", secret)
+            if message["type"] == "secret" and websocket == game["players"][0]:
+                game["secret"] = message["secret"]
+                game["spots"] = message["spots"]
+                game["colors"] = message["colors"]
+                game["attempt"] = 0
+                game["moves"] = []
+                print("Secret code received:", game["secret"])
                 # אם המנחש כבר מחובר - אומרים לו להתחיל
-                if len(players) == 2:
-                    await send(players[1], {"type": "start", "spots": spots, "colors": colors})
+                if len(game["players"]) == 2:
+                    await send(game["players"][1], {"type": "start", "spots": game["spots"], "colors": game["colors"]})
 
             # המנחש שלח ניחוש
-            elif message["type"] == "guess" and len(players) == 2 and websocket == players[1]:
+            elif message["type"] == "guess" and len(game["players"]) == 2 and websocket == game["players"][1]:
                 guess = message["guess"]
-                attempt = attempt + 1
+                game["attempt"] = game["attempt"] + 1
                 feedback = get_feedback(guess)
-                moves.append({"guess": guess, "feedback": feedback})
-                print("Attempt", attempt, ":", guess, "->", feedback)
+                game["moves"].append({"guess": guess, "feedback": feedback})
+                print("Attempt", game["attempt"], ":", guess, "->", feedback)
 
                 # שולחים את הניחוש והמשוב לשני השחקנים
                 await send_to_all({"type": "feedback", "guess": guess,
-                                   "feedback": feedback, "attempt": attempt})
+                                   "feedback": feedback, "attempt": game["attempt"]})
 
                 # בודקים אם המשחק נגמר - ואם כן, שומרים אותו בהיסטוריה של שניהם
-                if feedback.count("green") == spots:
+                if feedback.count("green") == game["spots"]:
                     save_network_game(True)
                     await send_to_all({"type": "end", "won": True,
-                                       "attempt": attempt, "secret": secret})
-                elif attempt == MAX_ATTEMPTS:
+                                       "attempt": game["attempt"], "secret": game["secret"]})
+                elif game["attempt"] == MAX_ATTEMPTS:
                     save_network_game(False)
                     await send_to_all({"type": "end", "won": False,
-                                       "attempt": attempt, "secret": secret})
+                                       "attempt": game["attempt"], "secret": game["secret"]})
     finally:
-        # השחקן התנתק (סגר את הדף, המשחק נגמר וכו')
+        # השחקן התנתק (סגר את הדף, המשחק נגמר וכו') - מוציאים אותו מהמשחק
         print("A player disconnected")
-        index = players.index(websocket)
-        players.pop(index)
-        player_names.pop(index)
-        player_tokens.pop(index)
-        secret = []
-        attempt = 0
-        moves = []
+        index = game["players"].index(websocket)
+        game["players"].pop(index)
+        game["names"].pop(index)
+        game["tokens"].pop(index)
+        game["secret"] = []
+        game["attempt"] = 0
+        game["moves"] = []
         # מודיעים לשחקן השני (אם נשאר) שהמשחק הופסק
-        for player in players:
+        for player in game["players"]:
             try:
                 await send(player, {"type": "left"})
             except Exception:
@@ -290,24 +300,15 @@ async def websocket_handler(request):
 # הפעלת השרת
 # =====================================================
 
-def get_my_ip():
-    """מחזירה את כתובת ה-IP של המחשב ברשת המקומית (למשל 192.168.1.15)"""
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        # לא באמת שולחים כלום - רק בודקים דרך איזה חיבור רשת המחשב יוצא החוצה
-        s.connect(("8.8.8.8", 80))
-        ip = s.getsockname()[0]
-    except OSError:
-        ip = "127.0.0.1"   # לא הצלחנו למצוא - ואז צריך לבדוק עם ipconfig
-    finally:
-        s.close()
-    return ip
-
-
 def main():
+    if database.DATABASE_URL == "":
+        print("Error: DATABASE_URL is missing.")
+        print("Set it to the address of the Render database (see the instructions), then run again.")
+        return
+
     database.create_tables()   # יוצרים את הטבלאות במסד הנתונים (אם הן עוד לא קיימות)
 
-    # מחברים כל כתובת לפונקציה שמטפלת בה
+    # "מפת הכתובות": איזו פונקציה מטפלת בכל כתובת
     app = web.Application()
     app.router.add_get("/", index_page)
     app.router.add_get("/script.js", script_file)
@@ -318,12 +319,8 @@ def main():
     app.router.add_get("/api/games", api_get_games)
     app.router.add_get("/ws", websocket_handler)
 
-    if database.USE_POSTGRES:
-        print("Database: Render (PostgreSQL)")
-    else:
-        print("Database: local file bulls.db")
-    print("Open the game on this computer:      http://localhost:" + str(PORT))
-    print("Open the game on another computer:   http://" + get_my_ip() + ":" + str(PORT))
+    print("Server is running on port", PORT)
+    # 0.0.0.0 = לקבל חיבורים מכל מחשב, ולא רק מהמחשב שהשרת רץ עליו
     web.run_app(app, host="0.0.0.0", port=PORT, print=None)
 
 
