@@ -1,0 +1,3 @@
+# the local test database (on Render the database is PostgreSQL)
+bulls.db
+__pycache__/

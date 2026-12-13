@@ -398,6 +398,117 @@
             color: #3a3560;
         }
 
+        /* ===== פס המשתמש (שם, היסטוריה, התנתקות) ===== */
+        #userBar {
+            max-width: 650px;
+            margin: 0 auto 14px auto;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            font-size: 17px;
+            text-shadow: 0 1px 4px rgba(60, 40, 120, 0.4);
+        }
+
+        #userBar span {
+            flex-grow: 1;        /* השם תופס את המקום, והכפתורים נדחפים לצד השני */
+        }
+
+        #userBar button {
+            margin-top: 0;
+            padding: 6px 14px;
+            font-size: 14px;
+        }
+
+        #historyButton, #loginButton {
+            background-color: rgba(90, 140, 255, 0.2);
+            --glow: rgba(90, 140, 255, 0.45);
+        }
+
+        #logoutButton, #historyBackButton, #detailCloseButton {
+            background-color: rgba(255, 120, 170, 0.2);
+            --glow: rgba(255, 120, 170, 0.45);
+        }
+
+        input[type="password"] {
+            font-size: 16px;
+            padding: 5px 8px;
+            background-color: rgba(255, 255, 255, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+        }
+
+        /* ===== משחק אחד ברשימת ההיסטוריה ===== */
+        .historyItem {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.08));
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: 12px;
+            cursor: pointer;
+            animation: rowIn 0.35s ease-out;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .historyItem:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(60, 40, 120, 0.15);
+        }
+
+        /* קוביות קטנות של הצירוף ברשימת ההיסטוריה */
+        .smallCube {
+            width: 22px;
+            height: 22px;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            border-radius: 5px;
+            background-color: white;
+            text-align: center;
+            font-weight: bold;
+            color: #888888;
+        }
+
+        .historyDate {
+            font-size: 14px;
+            color: #4a4870;
+        }
+
+        .historyWinner {
+            font-weight: bold;
+            margin-right: auto;   /* דוחף את שם המנצח לצד השמאלי של השורה */
+        }
+
+        .winnerMe {
+            color: #138a3e;       /* ירוק - המשתמש ניצח */
+        }
+
+        .winnerOther {
+            color: #c0143c;       /* אדום - המחשב או השחקן השני ניצח */
+        }
+
+        /* ===== החלון על כל המסך שמראה משחק אחד ===== */
+        #gameDetail {
+            position: fixed;      /* נשאר במקום גם כשגוללים */
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow-y: auto;     /* אם המשחק ארוך - אפשר לגלול בתוך החלון */
+            padding: 30px 16px;
+            box-sizing: border-box;
+            background-color: rgba(60, 40, 120, 0.45);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 10;          /* מעל כל שאר הדף */
+        }
+
+        #gameDetail .screen {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.8));
+        }
+
         /* =====================================================================
            אנימציות - כל אנימציה רצה פעם אחת בלבד (כשמשהו מופיע), ולא כל הזמן
            ===================================================================== */
@@ -477,8 +588,34 @@
 
     <h1>בול פגיעה - יאיר טפר</h1>
 
+    <!-- פס המשתמש: מופיע אחרי ההתחברות -->
+    <div id="userBar" style="display: none;">
+        <span>שלום, <b id="userNameText"></b></span>
+        <button id="historyButton">ההיסטוריה שלי</button>
+        <button id="logoutButton">התנתק</button>
+    </div>
+
+    <!-- מסך 0: התחברות -->
+    <div id="loginScreen" class="screen">
+        <h2>התחברות</h2>
+        <p>בפעם הראשונה: בחר שם משתמש וסיסמה, והמשתמש שלך ייווצר.
+            בפעמים הבאות: התחבר עם אותו שם משתמש ואותה סיסמה.</p>
+
+        <div class="setting">
+            <label for="usernameInput">שם משתמש:</label>
+            <input type="text" id="usernameInput" maxlength="20">
+        </div>
+        <div class="setting">
+            <label for="passwordInput">סיסמה:</label>
+            <input type="password" id="passwordInput">
+        </div>
+
+        <button id="loginButton">כניסה</button>
+        <div id="loginMessage" class="message"></div>
+    </div>
+
     <!-- מסך 1: הגדרות המשחק -->
-    <div id="settingsScreen" class="screen">
+    <div id="settingsScreen" class="screen" style="display: none;">
         <h2>הגדרות משחק</h2>
 
         <div class="setting">
@@ -636,7 +773,7 @@
             <p>השחקן הראשון שמתחבר בוחר את הצירוף, והשחקן השני מנחש.
                 יוצר הצירוף משחק לפי ההגדרות שבחר במסך הקודם.</p>
             <label for="serverAddress">כתובת השרת:</label>
-            <input type="text" id="serverAddress" value="localhost">
+            <input type="text" id="serverAddress">
             <button id="netConnectButton">התחבר</button>
         </div>
 
@@ -668,6 +805,25 @@
         <div id="netSecretReveal" class="cubes"></div>
 
         <button id="netNewGameButton">משחק חדש</button>
+    </div>
+
+    <!-- מסך 8: ההיסטוריה של המשתמש -->
+    <div id="historyScreen" class="screen" style="display: none;">
+        <h2>ההיסטוריה שלי</h2>
+        <p class="legend">לחץ על משחק כדי לראות את כל הניחושים והמשובים שלו.</p>
+        <div id="historyList"></div>
+        <div id="historyMessage" class="message"></div>
+        <button id="historyBackButton">חזרה</button>
+    </div>
+
+    <!-- חלון על כל המסך: כל הניחושים והמשובים של משחק אחד מההיסטוריה -->
+    <div id="gameDetail" style="display: none;">
+        <div class="screen">
+            <h2 id="detailTitle"></h2>
+            <p id="detailInfo"></p>
+            <div id="detailBoard"></div>
+            <button id="detailCloseButton">סגור</button>
+        </div>
     </div>
 
     <script src="script.js"></script>
