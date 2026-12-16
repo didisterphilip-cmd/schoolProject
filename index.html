@@ -160,69 +160,80 @@
             padding: 9px 20px;
             margin-top: 10px;
             cursor: pointer;
-            font-weight: 500;               /* טקסט קצת יותר עבה - כדי שיהיה ברור על הזכוכית */
+            font-weight: 500;
             color: #2b2d42;
-            /* זכוכית: כמעט שקוף, עם ברק לבן שבא מלמעלה */
-            background-color: rgba(255, 255, 255, 0.08);
-            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.04) 65%);
-            /* קצה לבן ברור - בהיר יותר למעלה, כמו אור שנופל על זכוכית */
-            border: 1px solid rgba(255, 255, 255, 0.55);
-            border-top-color: rgba(255, 255, 255, 0.9);
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);   /* קו לבן דק מתחת לטקסט - כדי שיהיה ברור על הזכוכית */
+            /* הצבע של הזכוכית (כל כפתור צבעוני משנה רק את השורה הזאת) */
+            background-color: rgba(255, 255, 255, 0.2);
+            /* השתקפות האור: החצי העליון של הכפתור בהיר, ובאמצע יש "קו" חד -
+               כך נראית זכוכית עבה שהאור נופל עליה מלמעלה */
+            background-image: linear-gradient(180deg,
+                rgba(255, 255, 255, 0.7) 0%,
+                rgba(255, 255, 255, 0.3) 48%,
+                rgba(255, 255, 255, 0.05) 52%,
+                rgba(255, 255, 255, 0.18) 100%);
+            /* קצה הזכוכית: לבן ובהיר למעלה, חלש יותר למטה */
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            border-bottom-color: rgba(255, 255, 255, 0.35);
             border-radius: 12px;
             /* מטשטש את מה שמאחורי הכפתור - זה מה שנותן את המראה של זכוכית */
-            backdrop-filter: blur(12px) saturate(150%);
-            -webkit-backdrop-filter: blur(12px) saturate(150%);
+            backdrop-filter: blur(10px) saturate(160%);
+            -webkit-backdrop-filter: blur(10px) saturate(160%);
             box-shadow:
-                0 4px 12px rgba(40, 30, 90, 0.1),
-                inset 0 1px 0 rgba(255, 255, 255, 0.8);
+                0 6px 16px rgba(40, 30, 90, 0.18),          /* צל מתחת לכפתור */
+                inset 0 1px 1px rgba(255, 255, 255, 0.95),  /* קו אור דק בקצה העליון */
+                inset 0 -4px 10px rgba(255, 255, 255, 0.35); /* אור שעובר דרך הזכוכית ויוצא למטה */
             transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
         }
 
         /* כשהעכבר מעל כפתור - הוא עולה, מתבהר וזוהר */
         button:hover {
             transform: translateY(-3px);
-            filter: brightness(1.1);
+            filter: brightness(1.08);
             box-shadow:
-                0 8px 18px rgba(60, 40, 120, 0.2),
-                0 0 0 3px var(--glow, rgba(255, 255, 255, 0.35)),
-                inset 0 1px 0 rgba(255, 255, 255, 0.8);
+                0 10px 20px rgba(60, 40, 120, 0.22),
+                0 0 0 3px var(--glow, rgba(255, 255, 255, 0.45)),
+                inset 0 1px 1px rgba(255, 255, 255, 0.95),
+                inset 0 -4px 10px rgba(255, 255, 255, 0.35);
         }
 
         /* כשלוחצים - הכפתור "נלחץ" למטה */
         button:active {
             transform: translateY(0);
-            box-shadow: 0 2px 5px rgba(60, 40, 120, 0.15);
+            box-shadow:
+                0 2px 5px rgba(60, 40, 120, 0.15),
+                inset 0 2px 6px rgba(40, 30, 90, 0.2);
         }
 
         /* כפתורי התחלה ואישור - כחול */
         #startButton, #confirmSecretButton, #computerStartButton,
         #netConnectButton, #netSendSecretButton, #paperStartButton, #paperSendButton {
-            background-color: rgba(90, 140, 255, 0.14);
+            background-color: rgba(90, 140, 255, 0.3);
             --glow: rgba(90, 140, 255, 0.45);
         }
 
         /* כפתורים של המשחק נגד המחשב - סגול */
         #computerButton, #computerNextButton, #normalComputerButton, #paperComputerButton {
-            background-color: rgba(160, 100, 240, 0.14);
+            background-color: rgba(160, 100, 240, 0.3);
             --glow: rgba(160, 100, 240, 0.45);
         }
 
         /* כפתור המשחק ברשת - טורקיז */
         #networkButton {
-            background-color: rgba(40, 190, 190, 0.14);
+            background-color: rgba(40, 190, 190, 0.3);
             --glow: rgba(40, 190, 190, 0.45);
         }
 
         /* כפתורי "נחש" - ירוק */
         #guessButton, #netGuessButton {
-            background-color: rgba(60, 190, 110, 0.14);
+            background-color: rgba(60, 190, 110, 0.3);
             --glow: rgba(60, 190, 110, 0.45);
         }
 
         /* כפתורי "משחק חדש" וחזרה - ורוד */
         #newGameButton, #computerNewGameButton, #netNewGameButton,
         #paperNewGameButton, #computerModeBackButton {
-            background-color: rgba(255, 120, 170, 0.14);
+            background-color: rgba(255, 120, 170, 0.3);
             --glow: rgba(255, 120, 170, 0.45);
         }
 
@@ -231,7 +242,7 @@
             font-size: 13px;
             padding: 4px 10px;
             margin-top: 0;
-            background-color: rgba(60, 190, 110, 0.14);
+            background-color: rgba(60, 190, 110, 0.3);
         }
 
         /* הודעות שגיאה */
@@ -549,11 +560,21 @@
             color: #ecebff;
         }
 
-        /* במצב כהה - קצה הזכוכית של הכפתורים עדין יותר */
-        body.dark button {
-            border-color: rgba(255, 255, 255, 0.28);
-            border-top-color: rgba(255, 255, 255, 0.55);
-            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.02) 65%);
+        /* במצב כהה - הזכוכית כהה יותר, והאור עליה עדין יותר
+           (חוץ מכפתורי הבחירה של העיצוב, שיש להם מראה משלהם) */
+        body.dark button:not(.themeButton):not(#lightButton):not(#darkButton) {
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+            border-color: rgba(255, 255, 255, 0.35);
+            border-bottom-color: rgba(255, 255, 255, 0.12);
+            background-image: linear-gradient(180deg,
+                rgba(255, 255, 255, 0.3) 0%,
+                rgba(255, 255, 255, 0.1) 48%,
+                rgba(255, 255, 255, 0.02) 52%,
+                rgba(255, 255, 255, 0.07) 100%);
+            box-shadow:
+                0 6px 16px rgba(0, 0, 0, 0.3),
+                inset 0 1px 1px rgba(255, 255, 255, 0.5),
+                inset 0 -4px 10px rgba(255, 255, 255, 0.08);
         }
 
         /* האפשרויות ברשימה נפתחת מופיעות על רקע לבן - לכן הטקסט שלהן כהה */
@@ -605,22 +626,22 @@
         }
 
         #loginButton, #playButton {
-            background-color: rgba(90, 140, 255, 0.14);
+            background-color: rgba(90, 140, 255, 0.3);
             --glow: rgba(90, 140, 255, 0.45);
         }
 
         #netCreateButton, #netJoinButton {
-            background-color: rgba(40, 190, 190, 0.14);
+            background-color: rgba(40, 190, 190, 0.3);
             --glow: rgba(40, 190, 190, 0.45);
         }
 
         #registerButton {
-            background-color: rgba(60, 190, 110, 0.14);
+            background-color: rgba(60, 190, 110, 0.3);
             --glow: rgba(60, 190, 110, 0.45);
         }
 
         #logoutButton {
-            background-color: rgba(255, 120, 170, 0.14);
+            background-color: rgba(255, 120, 170, 0.3);
             --glow: rgba(255, 120, 170, 0.45);
         }
 
@@ -872,7 +893,7 @@
         }
 
         #detailBackButton {
-            background-color: rgba(255, 120, 170, 0.14);
+            background-color: rgba(255, 120, 170, 0.3);
             --glow: rgba(255, 120, 170, 0.45);
         }
 
@@ -967,6 +988,89 @@
         /* הודעת הניצחון או ההפסד קופצת כשהיא מופיעה (כשה-class שלה משתנה ל-win או lose) */
         .win, .lose {
             animation: popIn 0.5s ease-out;
+        }
+
+        /* =====================================================================
+           טלפון: מסך צר (עד 600 פיקסלים) - הכל קטן יותר ונכנס ברוחב המסך
+           ===================================================================== */
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+                background-attachment: scroll;   /* בטלפונים רקע "קבוע" לא עובד טוב */
+            }
+
+            h1 {
+                font-size: 26px;
+            }
+
+            h1::after {
+                width: 150px;
+            }
+
+            .screen {
+                padding: 16px 14px;
+            }
+
+            /* הכותרת בכל שורה של ההגדרות - בשורה משלה מעל התיבה */
+            .setting > label:first-child {
+                display: block;
+                min-width: 0;
+                margin-bottom: 4px;
+            }
+
+            input[type="text"], input[type="password"] {
+                width: 100%;
+                max-width: 260px;
+                box-sizing: border-box;
+            }
+
+            .statsRow {
+                gap: 8px;
+            }
+
+            .statNumber {
+                font-size: 26px;
+            }
+
+            /* משחק ברשימת המשחקים האחרונים - 2 שורות במקום 4 עמודות:
+               למעלה: סוג המשחק | התוצאה
+               למטה:  הצירוף     | התאריך */
+            .recentGame {
+                grid-template-columns: 1fr auto;
+                grid-template-areas:
+                    "mode   result"
+                    "cubes  date";
+                gap: 6px 10px;
+            }
+
+            .recentMode   { grid-area: mode; font-weight: 500; }
+            .recentResult { grid-area: result; }
+            .recentCubes  { grid-area: cubes; }
+            .recentDate   { grid-area: date; font-size: 12px; }
+
+            /* שורות הניחושים - קצת יותר צפופות */
+            .row {
+                gap: 8px;
+                padding: 8px 4px;
+            }
+
+            .rowLabel {
+                width: 58px;
+            }
+
+            .cube {
+                width: 34px;
+                height: 34px;
+            }
+
+            .colorButton {
+                width: 40px;
+                height: 40px;
+            }
+
+            #playButton {
+                padding: 12px 30px;
+            }
         }
 
         /* מי שביקש במחשב "פחות אנימציות" - בלי אנימציות */

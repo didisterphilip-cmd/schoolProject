@@ -1864,12 +1864,13 @@ function createRecentGame(game) {
     row.className = "recentGame";
 
     let mode = document.createElement("span");
+    mode.className = "recentMode";
     mode.textContent = modeName(game.mode);
     row.appendChild(mode);
 
     // הצירוף: קוביות קטנות. אם הצירוף לא ידוע (null) - סימני שאלה
     let cubes = document.createElement("div");
-    cubes.className = "cubes";
+    cubes.className = "cubes recentCubes";
     for (let i = 0; i < game.guesses[0].guess.length; i++) {
         let cube = document.createElement("div");
         cube.className = "smallCube";
@@ -1883,7 +1884,7 @@ function createRecentGame(game) {
     row.appendChild(cubes);
 
     let date = document.createElement("span");
-    date.className = "legend";
+    date.className = "legend recentDate";
     date.textContent = formatDate(game.played_at);
     row.appendChild(date);
 
