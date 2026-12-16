@@ -1785,6 +1785,7 @@ function logoutClicked() {
     currentUser = "";
     rememberToken("");
     showScreen("loginScreen");
+    moveSliders();       // עכשיו המסך מוצג - ממקמים את החלקים שמחליקים
 }
 
 
@@ -1952,6 +1953,9 @@ function applyTheme() {
     markChosen("themeForest", colorTheme == "forest");
     markChosen("themeSand", colorTheme == "sand");
 
+    // מזיזים את החלקים שמחליקים אל הכפתורים שנבחרו
+    moveSliders();
+
     // זוכרים את הבחירה בדפדפן, כדי שהיא תישאר גם בפעם הבאה
     // (try ו-catch - כי בחלק מהדפדפנים אסור לשמור, ואז פשוט לא שומרים)
     try {
@@ -1959,6 +1963,42 @@ function applyTheme() {
         localStorage.setItem("darkMode", darkMode);
     } catch (error) {
     }
+}
+
+// מזיזה את שני החלקים שמחליקים אל הכפתורים שנבחרו:
+// הגלולה הלבנה במתג בהיר/כהה, והטבעת סביב ערכת הצבעים.
+// offsetLeft = כמה פיקסלים מהצד השמאלי של השורה הכפתור מתחיל.
+// offsetWidth = הרוחב של הכפתור.
+// רק משנים את המיקום - ה-transition ב-CSS כבר דואג שהשינוי ייראה כמו החלקה.
+function moveSliders() {
+    // המתג בהיר/כהה: הגלולה מקבלת את המיקום והרוחב של הכפתור שנבחר
+    let modeButton = document.getElementById("lightButton");
+    if (darkMode) {
+        modeButton = document.getElementById("darkButton");
+    }
+    // אם מסך ההתחברות מוסתר עכשיו, אי אפשר למדוד את הכפתורים (הרוחב שלהם 0) - לא מזיזים כלום
+    if (modeButton.offsetWidth == 0) {
+        return;
+    }
+    let modeSlider = document.getElementById("modeSlider");
+    modeSlider.style.left = modeButton.offsetLeft + "px";
+    modeSlider.style.width = modeButton.offsetWidth + "px";
+
+    // ערכות הצבעים: איזה כפתור נבחר?
+    let themeId = "themeLavender";
+    if (colorTheme == "sky") {
+        themeId = "themeSky";
+    } else if (colorTheme == "sea") {
+        themeId = "themeSea";
+    } else if (colorTheme == "forest") {
+        themeId = "themeForest";
+    } else if (colorTheme == "sand") {
+        themeId = "themeSand";
+    }
+    // הטבעת (ברוחב 56) ממורכזת מעל האמצע של הכפתור שנבחר
+    let themeButton = document.getElementById(themeId);
+    let center = themeButton.offsetLeft + themeButton.offsetWidth / 2;
+    document.getElementById("themeSlider").style.left = (center - 28) + "px";
 }
 
 // מוסיפה או מורידה את הסימון "נבחר" מכפתור
@@ -2045,3 +2085,8 @@ connectThemeButton("themeForest", "forest");
 connectThemeButton("themeSand", "sand");
 
 startPage();
+
+// הגופן נטען רגע אחרי הדף ומשנה את הרוחב של הכפתורים - אז ממקמים שוב את החלקים שמחליקים.
+// וגם כשמשנים את גודל החלון.
+document.fonts.ready.then(moveSliders);
+window.addEventListener("resize", moveSliders);

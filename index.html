@@ -557,6 +557,7 @@
 
         /* ----- מתג בהיר / כהה: שני חצאים בתוך "גלולה" אחת ----- */
         .modeSwitch {
+            position: relative;             /* כדי שהחלק שמחליק יישב בתוך המתג */
             display: inline-flex;
             gap: 4px;
             padding: 4px;
@@ -566,6 +567,8 @@
         }
 
         .modeSwitch button {
+            position: relative;
+            z-index: 1;                     /* הכפתורים מעל החלק שמחליק */
             margin: 0;
             padding: 7px 18px;
             border: none;
@@ -581,12 +584,29 @@
             background: rgba(255, 255, 255, 0.3);
         }
 
-        /* החצי שנבחר - מודגש */
+        /* החצי שנבחר - טקסט מודגש (הרקע הלבן שלו הוא החלק שמחליק) */
         .modeSwitch button.chosen {
-            background: rgba(255, 255, 255, 0.9);
             color: #2b2d42;
             font-weight: 500;
+        }
+
+        .modeSwitch button.chosen:hover {
+            background: transparent;
+        }
+
+        /* החלק שמחליק: "גלולה" לבנה שזזה אל הכפתור שנבחר.
+           ה-JavaScript קובע את left ו-width, וה-transition מזיז אותה בהחלקה.
+           cubic-bezier = תנועה עם "קפיצה" קטנה בסוף, כמו קפיץ */
+        .modeSlider {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 4px;
+            width: 0;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.9);
             box-shadow: 0 2px 8px rgba(60, 40, 120, 0.2);
+            transition: left 0.35s cubic-bezier(0.4, 1.4, 0.6, 1), width 0.35s;
         }
 
         body.dark .modeSwitch {
@@ -595,12 +615,16 @@
         }
 
         body.dark .modeSwitch button.chosen {
-            background: rgba(255, 255, 255, 0.22);
             color: #ffffff;
+        }
+
+        body.dark .modeSlider {
+            background: rgba(255, 255, 255, 0.22);
         }
 
         /* ----- ערכות הצבעים: עיגול צבעוני, ומתחתיו השם ----- */
         .themeChoices {
+            position: relative;             /* כדי שהטבעת שמחליקה תישב בתוך השורה */
             display: inline-flex;
             flex-wrap: wrap;
             gap: 18px;                      /* רווח בין העיגולים - כדי שלא ייגעו זה בזה */
@@ -644,11 +668,23 @@
             box-shadow: 0 8px 16px rgba(0, 0, 0, 0.22);
         }
 
-        /* הערכה שנבחרה: טבעת מסביב, וסימן ✓ באמצע */
-        .themeButton.chosen .swatch {
-            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.95), 0 0 0 6px rgba(60, 40, 120, 0.35);
+        /* הטבעת שמסמנת את הערכה שנבחרה - מחליקה אל העיגול שנבחר.
+           ה-JavaScript קובע את left, וה-transition מזיז אותה בהחלקה */
+        .themeSlider {
+            position: absolute;
+            top: -5px;
+            left: 0;
+            width: 56px;
+            height: 56px;
+            box-sizing: border-box;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 0 3px rgba(60, 40, 120, 0.35);
+            pointer-events: none;           /* הטבעת לא מפריעה ללחוץ על העיגולים */
+            transition: left 0.4s cubic-bezier(0.4, 1.4, 0.6, 1);
         }
 
+        /* בערכה שנבחרה: סימן ✓ באמצע העיגול, שקופץ פנימה */
         .themeButton.chosen .swatch::after {
             content: "✓";
             position: absolute;
@@ -663,6 +699,7 @@
             font-size: 20px;
             font-weight: bold;
             text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+            animation: popIn 0.35s ease-out 0.15s both;
         }
 
         .themeButton.chosen {
@@ -838,6 +875,10 @@
             .welcome span span, .statCard, .recentGame {
                 animation: none;
             }
+
+            .modeSlider, .themeSlider {
+                transition: none;
+            }
         }
     </style>
 </head>
@@ -870,6 +911,7 @@
         <div class="setting">
             <label>מצב:</label>
             <div class="modeSwitch">
+                <span class="modeSlider" id="modeSlider"></span>
                 <button id="lightButton">☀️ בהיר</button>
                 <button id="darkButton">🌙 כהה</button>
             </div>
@@ -877,6 +919,7 @@
         <div class="setting">
             <label>ערכת צבעים:</label>
             <div class="themeChoices">
+                <span class="themeSlider" id="themeSlider"></span>
                 <button class="themeButton" id="themeLavender"><span class="swatch"></span>לבנדר</button>
                 <button class="themeButton" id="themeSky"><span class="swatch"></span>שמיים</button>
                 <button class="themeButton" id="themeSea"><span class="swatch"></span>ים</button>
