@@ -23,9 +23,19 @@
 # (למשחק ברשת צריך להפעיל גם את server.py, כמו קודם)
 
 import json
+import os
 from http.server import HTTPServer, BaseHTTPRequestHandler   # שרת שמגיע מובנה עם פייתון
 
-import database      # הקובץ database.py שלנו
+# עובדים מתוך התיקייה של הקובץ הזה - כדי שהשרת ימצא את index.html, script.js ו-database.py
+# גם כשפותחים אותו בלחיצה כפולה
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+
+try:
+    import database      # הקובץ database.py שלנו
+except ImportError:
+    print("Error: database.py was not found. It must be in the same folder as web_server.py.")
+    input("Press Enter to close...")
+    raise SystemExit
 
 PORT = 8000          # הפורט של האתר
 
@@ -109,7 +119,16 @@ class GameServer(BaseHTTPRequestHandler):
 
 
 # ----- הפעלת השרת -----
-database.create_tables()        # יוצרים את הטבלאות (אם הן עוד לא קיימות)
+# אם משהו משתבש - מציגים הודעה ומחכים ל-Enter, כדי שהחלון לא ייסגר לפני שקוראים אותה
+try:
+    database.create_tables()    # יוצרים את הטבלאות (אם הן עוד לא קיימות)
+    server = HTTPServer(("0.0.0.0", PORT), GameServer)   # 0.0.0.0 = גם מחשבים אחרים ברשת יכולים להיכנס
+except OSError as error:
+    print("The server could not start:", error)
+    print("Maybe web_server.py is already open in another window (the port " + str(PORT) + " is taken).")
+    input("Press Enter to close...")
+    raise SystemExit
+
 print("The game is running! Open in the browser: http://localhost:" + str(PORT))
-server = HTTPServer(("0.0.0.0", PORT), GameServer)   # 0.0.0.0 = גם מחשבים אחרים ברשת יכולים להיכנס
+print("Keep this window open while playing. To stop the server, close this window.")
 server.serve_forever()          # השרת מחכה לבקשות, בלי סוף
