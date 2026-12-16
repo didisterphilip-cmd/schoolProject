@@ -810,26 +810,28 @@ document.getElementById("computerNewGameButton").addEventListener("click", newGa
 // =====================================================================
 // =====================================================================
 //
-//                  חלק 3: משחק ברשת (שני מחשבים)
-//      שני שחקנים מתחברים לשרת פייתון (server.py) דרך WebSocket
+//                  חלק 3: משחק ברשת (שני מחשבים, מכל מקום בעולם)
+//      שני השחקנים נפגשים ב"חדר" של Supabase Realtime, לפי קוד של 4 ספרות
 //
 // =====================================================================
 // =====================================================================
 // =====================================================================
 
 // איך זה עובד:
-// - כל שחקן פותח את האתר במחשב שלו ומתחבר לשרת.
-// - השחקן הראשון שמתחבר הוא "יוצר הצירוף" (creator), השני הוא "המנחש" (guesser).
-// - יוצר הצירוף בוחר צירוף ושולח אותו לשרת. המנחש לא מקבל את הצירוף!
-// - המנחש שולח כל ניחוש לשרת, השרת בודק אותו ושולח את המשוב לשני השחקנים.
-// - כל ההודעות הן טקסט בפורמט JSON. JSON.stringify הופך אובייקט לטקסט,
-//   ו-JSON.parse הופך טקסט בחזרה לאובייקט.
+// - שחקן אחד הוא "יוצר הצירוף" (creator): הוא בוחר צירוף, ומקבל קוד חדר של 4 ספרות.
+// - השחקן השני הוא "המנחש" (guesser): הוא מקליד את הקוד ומצטרף לחדר.
+// - חדר הוא "ערוץ" ב-Supabase Realtime: כל הודעה שאחד השחקנים שולח לחדר - מגיעה לשחקן השני.
+// - הצירוף נשאר רק במחשב של יוצר הצירוף! המנחש שולח ניחוש, והמחשב של יוצר הצירוף
+//   בודק אותו ושולח בחזרה רק את המשוב. את הצירוף המנחש מקבל רק בסוף, אם הוא הפסיד.
+// - לכל הודעה יש type שאומר מה היא: join, start, guess, feedback, end, left, full.
 
 
 // ----- משתנים של המשחק ברשת -----
 
-let SERVER_PORT = 8765;     // הפורט של השרת (צריך להיות זהה לזה שבקובץ server.py)
-let socket = null;          // החיבור לשרת (WebSocket)
+let room = null;            // החדר (הערוץ) ב-Supabase שבו שני השחקנים מדברים
+let roomCode = "";          // קוד החדר - 4 ספרות
+let partnerName = "";       // שם המשתמש של השחקן השני
+let joinTimer = null;       // טיימר: אם אף אחד לא עונה כשמצטרפים לחדר - כנראה שהקוד לא נכון
 let myRole = "";            // התפקיד שלי: "creator" = יוצר הצירוף, "guesser" = המנחש
 let netSecret = [];         // הצירוף שיוצר הצירוף בונה (0 = קובייה ריקה)
 let netGuess = [];          // הניחוש הנוכחי של המנחש
@@ -856,10 +858,13 @@ function networkButtonClicked() {
 
     // מאפסים את המסך: רואים רק את החלק של החיבור לשרת
     myRole = "";
+    partnerName = "";
     netRows = [];
+    netAttempt = 0;
     netGameOver = false;
     netWaiting = false;
-    document.getElementById("netConnectPart").style.display = "block";
+    document.getElementById("roomCodeInput").value = "";
+    document.getElementById("netChoosePart").style.display = "block";
     document.getElementById("netSecretPart").style.display = "none";
     document.getElementById("netGamePart").style.display = "none";
     document.getElementById("netBoard").innerHTML = "";
@@ -872,89 +877,155 @@ function networkButtonClicked() {
     showScreen("networkScreen");
 }
 
-// פועלת כשלוחצים על "התחבר"
-function netConnectClicked() {
-    let address = document.getElementById("serverAddress").value;
+// פועלת כשלוחצים על "צור משחק חדש" - אני יוצר הצירוף
+function netCreateClicked() {
+    myRole = "creator";
+    document.getElementById("netChoosePart").style.display = "none";
+    showMessage("netStatus", "בחר צירוף סודי. אחרי שתשלח אותו, תקבל קוד חדר לתת לשחקן השני.");
+    openNetSecret();
+}
 
-    // מנקים את הכתובת מטעויות נפוצות, כדי שיישאר רק ה-IP (למשל 192.168.1.15):
-    address = address.trim();                      // רווחים בהתחלה ובסוף
-    address = address.replace("http://", "");      // אם כתבו http:// בהתחלה
-    address = address.replace("https://", "");
-    address = address.replace("ws://", "");
-    address = address.split("/")[0];               // אם יש "/" בסוף
-    address = address.split(":")[0];              // אם כתבו גם פורט, למשל :8765
-    if (address == "") {
-        address = "localhost";
+// פועלת כשלוחצים על "הצטרף" - אני המנחש
+function netJoinClicked() {
+    let code = document.getElementById("roomCodeInput").value.trim();
+    if (code.length != 4) {
+        showMessage("netMessage", "קוד החדר הוא 4 ספרות");
+        return;
     }
-    document.getElementById("serverAddress").value = address;
+    myRole = "guesser";
+    roomCode = code;
+    document.getElementById("netChoosePart").style.display = "none";
+    showMessage("netMessage", "");
+    showMessage("netStatus", "מצטרף לחדר " + code + "...");
 
-    // אם כבר יש חיבור פתוח מניסיון קודם - סוגרים אותו לפני שמתחברים מחדש
-    if (socket != null) {
-        socket.close();
-    }
+    openRoom(code, function () {
+        // נכנסנו לחדר - אומרים ליוצר הצירוף שהצטרפנו
+        sendToRoom({ type: "join", name: currentUser });
 
-    showMessage("netStatus", "מתחבר לשרת " + address + "...");
-
-    // יוצרים חיבור WebSocket לשרת, למשל: ws://192.168.1.15:8765
-    socket = new WebSocket("ws://" + address + ":" + SERVER_PORT);
-
-    // מחברים פונקציות לאירועים של החיבור
-    socket.addEventListener("message", netMessageReceived);   // הגיעה הודעה מהשרת
-    socket.addEventListener("error", function () {            // החיבור נכשל
-        showMessage("netStatus", "לא הצלחתי להתחבר לשרת. בדוק שהשרת פועל ושהכתובת נכונה.");
+        // אם תוך 6 שניות לא הגיעה תשובה - אין חדר עם הקוד הזה
+        joinTimer = setTimeout(function () {
+            showMessage("netStatus", "לא נמצא משחק עם הקוד " + code + ". בדוק את הקוד ונסה שוב.");
+            leaveRoom();
+            document.getElementById("netChoosePart").style.display = "block";
+        }, 6000);
     });
 }
 
-// שולחת הודעה לשרת. message הוא אובייקט, והוא נשלח כטקסט JSON.
-function sendToServer(message) {
-    socket.send(JSON.stringify(message));
+// נכנסת לחדר: מתחברת לערוץ ב-Supabase, ומפעילה את onReady כשהחיבור מוכן.
+// כל הודעה שתגיע לחדר תעבור לפונקציה roomMessageReceived.
+function openRoom(code, onReady) {
+    room = db.channel("bul-pgia-room-" + code);
+
+    // כשמגיעה הודעה מסוג "message" - מעבירים את התוכן שלה לטיפול
+    room.on("broadcast", { event: "message" }, function (received) {
+        roomMessageReceived(received.payload);
+    });
+
+    // מתחברים לחדר. status אומר מה קרה: "SUBSCRIBED" = החיבור הצליח
+    room.subscribe(function (status) {
+        if (status == "SUBSCRIBED") {
+            onReady();
+        } else if (status == "CHANNEL_ERROR" || status == "TIMED_OUT") {
+            showMessage("netStatus", "לא הצלחתי להתחבר. בדוק את החיבור לאינטרנט ונסה שוב.");
+        }
+    });
+}
+
+// שולחת הודעה לשחקן השני בחדר. message הוא אובייקט, למשל { type: "guess", guess: [1, 2, 3, 4] }
+function sendToRoom(message) {
+    room.send({ type: "broadcast", event: "message", payload: message });
+}
+
+// יוצאת מהחדר
+function leaveRoom() {
+    if (room != null) {
+        db.removeChannel(room);
+        room = null;
+    }
+}
+
+// מחשבת משוב לניחוש של המנחש (רק אצל יוצר הצירוף - רק אצלו נמצא הצירוף)
+function getNetFeedback(guess) {
+    let feedback = [];
+    for (let i = 0; i < guess.length; i++) {
+        if (guess[i] == netSecret[i]) {
+            feedback.push("green");
+        } else if (isInArray(netSecret, guess[i])) {
+            feedback.push("yellow");
+        } else {
+            feedback.push("gray");
+        }
+    }
+    return feedback;
 }
 
 
-// ----- טיפול בהודעות מהשרת -----
+// ----- טיפול בהודעות שמגיעות מהחדר -----
 
-// פועלת בכל פעם שמגיעה הודעה מהשרת.
-// לכל הודעה יש type שאומר איזה סוג הודעה זו.
-function netMessageReceived(event) {
-    let message = JSON.parse(event.data);
-
-    if (message.type == "full") {
-        // כבר יש שני שחקנים בשרת
-        showMessage("netStatus", "כבר יש שני שחקנים מחוברים לשרת. נסה שוב אחר כך.");
-        socket.close();
-    } else if (message.type == "role") {
-        // השרת אומר לי מה התפקיד שלי
-        myRole = message.role;
-        document.getElementById("netConnectPart").style.display = "none";
-        if (myRole == "creator") {
-            showMessage("netStatus", "מחובר! אתה יוצר הצירוף. בחר צירוף סודי ושלח אותו.");
-            openNetSecret();
-        } else {
-            showMessage("netStatus", "מחובר! אתה המנחש. ממתין שהשחקן השני יבחר צירוף...");
+// פועלת בכל פעם שהשחקן השני שולח הודעה לחדר. לכל הודעה יש type שאומר מה היא.
+function roomMessageReceived(message) {
+    if (message.type == "join" && myRole == "creator") {
+        // (אצל יוצר הצירוף) מישהו הצטרף
+        if (partnerName != "") {
+            sendToRoom({ type: "full", name: message.name });   // כבר יש מנחש בחדר
+            return;
         }
-    } else if (message.type == "partner") {
-        // (רק ליוצר הצירוף) השחקן השני התחבר
-        showMessage("netMessage", "השחקן השני התחבר!");
-    } else if (message.type == "start") {
-        // (רק למנחש) הצירוף מוכן - מתחילים לנחש עם ההגדרות של יוצר הצירוף
+        partnerName = message.name;
+        showMessage("netStatus", partnerName + " הצטרף! כאן תראה את הניחושים שלו.");
+        // שולחים למנחש את ההגדרות של המשחק (אבל לא את הצירוף!)
+        sendToRoom({ type: "start", spots: numSpots, colors: numColors, name: currentUser });
+
+    } else if (message.type == "start" && myRole == "guesser") {
+        // (אצל המנחש) יוצר הצירוף ענה - מתחילים לנחש
+        clearTimeout(joinTimer);
+        partnerName = message.name;
         numSpots = message.spots;
         numColors = message.colors;
         startNetGuessing();
-    } else if (message.type == "feedback") {
-        // השרת בדק ניחוש ושלח משוב
+
+    } else if (message.type == "full" && message.name == currentUser) {
+        // (אצל המנחש) בחדר כבר יש שני שחקנים
+        clearTimeout(joinTimer);
+        showMessage("netStatus", "בחדר הזה כבר משחקים שני שחקנים.");
+        leaveRoom();
+
+    } else if (message.type == "guess" && myRole == "creator" && !netGameOver) {
+        // (אצל יוצר הצירוף) המנחש שלח ניחוש: בודקים אותו ושולחים בחזרה רק את המשוב
+        netAttempt = netAttempt + 1;
+        let feedback = getNetFeedback(message.guess);
+        sendToRoom({ type: "feedback", guess: message.guess, feedback: feedback, attempt: netAttempt });
+        showNetFeedback(message.guess, feedback, netAttempt);
+
+        // בודקים אם המשחק נגמר: כל המשוב ירוק, או שנגמרו הניסיונות
+        let greenCount = 0;
+        for (let i = 0; i < feedback.length; i++) {
+            if (feedback[i] == "green") {
+                greenCount = greenCount + 1;
+            }
+        }
+        if (greenCount == numSpots) {
+            sendToRoom({ type: "end", won: true, attempt: netAttempt, secret: netSecret });
+            endNetGame(true, netAttempt, netSecret);
+        } else if (netAttempt == maxAttempts) {
+            sendToRoom({ type: "end", won: false, attempt: netAttempt, secret: netSecret });
+            endNetGame(false, netAttempt, netSecret);
+        }
+
+    } else if (message.type == "feedback" && myRole == "guesser") {
+        // (אצל המנחש) הגיע משוב לניחוש
         showNetFeedback(message.guess, message.feedback, message.attempt);
-    } else if (message.type == "end") {
-        // המשחק נגמר (ניצחון או הפסד)
+
+    } else if (message.type == "end" && myRole == "guesser") {
+        // (אצל המנחש) המשחק נגמר
         endNetGame(message.won, message.attempt, message.secret);
+
     } else if (message.type == "left") {
-        // השחקן השני התנתק
+        // השחקן השני יצא מהמשחק
         if (!netGameOver) {
             netGameOver = true;
-            showMessage("netStatus", "השחקן השני התנתק. המשחק הופסק.");
-            document.getElementById("netSecretPart").style.display = "none";
+            showMessage("netStatus", "השחקן השני יצא. המשחק הופסק.");
             document.getElementById("netGuessButton").style.display = "none";
         }
-        socket.close();
     }
 }
 
@@ -1009,8 +1080,13 @@ function netSendSecretClicked() {
         return;
     }
 
-    // שולחים לשרת את הצירוף ואת ההגדרות
-    sendToServer({ type: "secret", secret: netSecret, spots: numSpots, colors: numColors });
+    // מגרילים קוד חדר של 4 ספרות (בין 1000 ל-9999), ופותחים את החדר.
+    // הצירוף לא נשלח לשום מקום - הוא נשאר רק כאן, במשתנה netSecret.
+    roomCode = String(Math.floor(Math.random() * 9000) + 1000);
+    openRoom(roomCode, function () {
+        showMessage("netStatus", "החדר נפתח! קוד החדר: " + roomCode +
+            ". תן את הקוד לשחקן השני, וחכה שהוא יצטרף.");
+    });
 
     // מסתירים את בחירת הצירוף ומראים את הלוח (בלי לוח צבעים ובלי כפתור נחש,
     // כי יוצר הצירוף רק צופה בניחושים של השחקן השני)
@@ -1018,7 +1094,7 @@ function netSendSecretClicked() {
     document.getElementById("netGamePart").style.display = "block";
     document.getElementById("netGuessPalette").innerHTML = "";
     document.getElementById("netGuessButton").style.display = "none";
-    showMessage("netStatus", "הצירוף נשלח! כאן תראה את הניחושים של השחקן השני.");
+    showMessage("netStatus", "פותח חדר...");
     showMessage("netMessage", "");
 }
 
@@ -1109,9 +1185,9 @@ function netGuessClicked() {
     }
     showMessage("netMessage", "");
 
-    // שולחים את הניחוש לשרת ומחכים לתשובה
+    // שולחים את הניחוש ליוצר הצירוף ומחכים למשוב
     netWaiting = true;
-    sendToServer({ type: "guess", guess: netGuess });
+    sendToRoom({ type: "guess", guess: netGuess });
 }
 
 
@@ -1194,7 +1270,7 @@ function endNetGame(won, attempt, secretCode) {
         } else {
             endMessage.className = "lose";
             endMessage.textContent = "לא נורא, נגמרו הניסיונות. זה היה הצירוף הסודי:";
-            // רק עכשיו, בסוף המשחק, המנחש מקבל מהשרת את הצירוף הסודי
+            // רק עכשיו, בסוף המשחק, המנחש מקבל את הצירוף הסודי
             let revealArea = document.getElementById("netSecretReveal");
             for (let i = 0; i < secretCode.length; i++) {
                 let cube = document.createElement("div");
@@ -1212,25 +1288,25 @@ function endNetGame(won, attempt, secretCode) {
             endMessage.textContent = "ניצחת! השחקן השני לא הצליח לפצח את הצירוף שלך.";
         }
     }
-
-    // המשחק נגמר - סוגרים את החיבור כדי שהשרת יהיה מוכן למשחק הבא
-    socket.close();
 }
 
 // פועלת כשלוחצים על "משחק חדש" במסך הרשת
 function netNewGameClicked() {
-    netGameOver = true;
-    // אם עדיין מחוברים לשרת - מתנתקים
-    if (socket != null) {
-        socket.close();
+    clearTimeout(joinTimer);
+    // אם המשחק עוד לא נגמר - מודיעים לשחקן השני שיצאנו
+    if (room != null && !netGameOver) {
+        sendToRoom({ type: "left" });
     }
+    netGameOver = true;
+    leaveRoom();
     showHomeScreen();
 }
 
 
 // ----- חיבור הכפתורים של חלק 3 לפונקציות -----
 document.getElementById("networkButton").addEventListener("click", networkButtonClicked);
-document.getElementById("netConnectButton").addEventListener("click", netConnectClicked);
+document.getElementById("netCreateButton").addEventListener("click", netCreateClicked);
+document.getElementById("netJoinButton").addEventListener("click", netJoinClicked);
 document.getElementById("netSendSecretButton").addEventListener("click", netSendSecretClicked);
 document.getElementById("netGuessButton").addEventListener("click", netGuessClicked);
 document.getElementById("netNewGameButton").addEventListener("click", netNewGameClicked);
@@ -1609,43 +1685,56 @@ document.getElementById("paperNewGameButton").addEventListener("click", newGameC
 // =====================================================================
 //
 //         חלק 5: התחברות, מסך הבית, שמירת משחקים ועיצוב
-//      (מדבר עם web_server.py, ששומר הכל במסד הנתונים database.py)
+//      (מדבר עם מסד הנתונים ב-Supabase - הקוד שלו בקובץ supabase_setup.sql)
 //
 // =====================================================================
 // =====================================================================
 // =====================================================================
 
-// איך האתר מדבר עם השרת?
-// בעזרת fetch: שולחים לשרת בקשה עם מידע (JSON), והשרת עונה.
-// התשובה מגיעה אחרי זמן מה, ולכן נותנים ל-fetch פונקציה שתרוץ כשהתשובה מגיעה (בעזרת then).
+// איך האתר מדבר עם מסד הנתונים?
+// מסד הנתונים נמצא ב-Supabase. בתוכו כתבנו פונקציות (בקובץ supabase_setup.sql):
+//   register    - יוצרת חשבון חדש
+//   login       - בודקת שם משתמש וסיסמה, ומחזירה "כרטיס כניסה" (token)
+//   check_token - אומרת למי שייך כרטיס כניסה
+//   logout      - מוחקת כרטיס כניסה
+//   save_game   - שומרת משחק
+//   get_games   - מחזירה את כל המשחקים של המשתמש
+// מהאתר מפעילים אותן עם db.rpc("שם הפונקציה", { הפרמטרים }).
+// התשובה מגיעה אחרי זמן מה, ולכן נותנים פונקציה שתרוץ כשהיא מגיעה (בעזרת then).
+// התשובה היא אובייקט עם data (מה שהפונקציה החזירה) ו-error (אם הייתה תקלה).
 
 
 // ----- משתנים של חלק 5 -----
 
+let db = null;              // החיבור ל-Supabase (נוצר בפונקציה startPage)
+let token = "";             // "כרטיס הכניסה" שקיבלנו כשהתחברנו
 let currentUser = "";       // שם המשתמש המחובר
 let colorTheme = "";        // ערכת הצבעים: "" (לבנדר), "sky", "sea", "forest" או "sand"
 let darkMode = false;       // האם המצב הכהה פועל
 
 
-// ----- שליחת בקשה לשרת -----
+// ----- הפעלת פונקציה במסד הנתונים -----
 
-// שולחת לשרת מידע (data) לכתובת url, ומפעילה את onDone עם התשובה של השרת.
-// למשל: sendToWebServer("/login", { username: "dana", password: "1234" }, function (answer) { ... })
-function sendToWebServer(url, data, onDone) {
-    fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data)                  // הופכים את המידע לטקסט JSON
-    })
-        .then(function (response) {
-            return response.json();                 // הופכים את התשובה (טקסט JSON) לאובייקט
-        })
-        .then(function (answer) {
-            onDone(answer);
-        })
-        .catch(function () {
-            onDone({ ok: false, message: "אין חיבור לשרת. בדוק ש-web_server.py פועל." });
-        });
+// מפעילה פונקציה במסד הנתונים, ומפעילה את onDone עם מה שהפונקציה החזירה.
+// אם הייתה תקלה (למשל אין אינטרנט) - מציגה הודעה במסך ההתחברות.
+// למשל: callDatabase("login", { the_username: "dana", the_password: "1234" }, function (result) { ... })
+function callDatabase(functionName, parameters, onDone) {
+    db.rpc(functionName, parameters).then(function (answer) {
+        if (answer.error) {
+            showMessage("loginMessage", "תקלה בחיבור למסד הנתונים: " + answer.error.message);
+            return;
+        }
+        onDone(answer.data);
+    });
+}
+
+// שומרת את כרטיס הכניסה בדפדפן, כדי להישאר מחובר גם אחרי רענון הדף
+// (try ו-catch - כי בחלק מהדפדפנים אסור לשמור, ואז פשוט לא שומרים)
+function rememberToken(value) {
+    try {
+        localStorage.setItem("token", value);
+    } catch (error) {
+    }
 }
 
 
@@ -1656,11 +1745,13 @@ function registerClicked() {
     let username = document.getElementById("usernameInput").value.trim();
     let password = document.getElementById("passwordInput").value;
 
-    sendToWebServer("/register", { username: username, password: password }, function (answer) {
-        if (answer.ok) {
+    callDatabase("register", { new_username: username, new_password: password }, function (result) {
+        if (result == "ok") {
             showMessage("loginMessage", "החשבון נוצר! עכשיו אפשר להתחבר.");
+        } else if (result == "taken") {
+            showMessage("loginMessage", "שם המשתמש הזה כבר תפוס. בחר שם אחר.");
         } else {
-            showMessage("loginMessage", answer.message);
+            showMessage("loginMessage", "שם משתמש: לפחות 2 תווים. סיסמה: לפחות 4 תווים.");
         }
     });
 }
@@ -1670,21 +1761,29 @@ function loginClicked() {
     let username = document.getElementById("usernameInput").value.trim();
     let password = document.getElementById("passwordInput").value;
 
-    sendToWebServer("/login", { username: username, password: password }, function (answer) {
-        if (answer.ok) {
-            currentUser = username;
-            document.getElementById("passwordInput").value = "";
-            showMessage("loginMessage", "");
-            showHomeScreen();
-        } else {
-            showMessage("loginMessage", answer.message);
+    callDatabase("login", { the_username: username, the_password: password }, function (result) {
+        // result = כרטיס הכניסה, או null אם שם המשתמש או הסיסמה לא נכונים
+        if (result == null) {
+            showMessage("loginMessage", "שם משתמש או סיסמה לא נכונים.");
+            return;
         }
+        token = result;
+        rememberToken(token);
+        currentUser = username;
+        document.getElementById("passwordInput").value = "";
+        showMessage("loginMessage", "");
+        showHomeScreen();
     });
 }
 
 // פועלת כשלוחצים על "התנתק"
 function logoutClicked() {
+    callDatabase("logout", { user_token: token }, function () {
+        // לא צריך לעשות כלום עם התשובה
+    });
+    token = "";
     currentUser = "";
+    rememberToken("");
     showScreen("loginScreen");
 }
 
@@ -1696,11 +1795,8 @@ function showHomeScreen() {
     showWelcome(currentUser);
     showScreen("homeScreen");
 
-    sendToWebServer("/games", { username: currentUser }, function (answer) {
-        if (!answer.ok) {
-            return;
-        }
-        let games = answer.games;
+    // מבקשים ממסד הנתונים את כל המשחקים של המשתמש (מהחדש לישן)
+    callDatabase("get_games", { user_token: token }, function (games) {
 
         // סופרים ניצחונות
         let wins = 0;
@@ -1786,7 +1882,7 @@ function createRecentGame(game) {
 
     let date = document.createElement("span");
     date.className = "legend";
-    date.textContent = game.date;
+    date.textContent = formatDate(game.played_at);
     row.appendChild(date);
 
     let result = document.createElement("span");
@@ -1799,6 +1895,13 @@ function createRecentGame(game) {
     }
     row.appendChild(result);
     return row;
+}
+
+// הופכת את הזמן ששמור במסד הנתונים לתאריך ושעה, בשעון של המחשב של המשתמש
+function formatDate(text) {
+    let date = new Date(text);
+    let time = date.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+    return date.toLocaleDateString("he-IL") + " " + time;
 }
 
 // שם בעברית לכל סוג משחק
@@ -1822,8 +1925,9 @@ function saveGame(mode, secretCode, rows, won) {
     if (currentUser == "" || rows.length == 0) {
         return;
     }
-    let game = { username: currentUser, mode: mode, secret: secretCode, guesses: rows, won: won };
-    sendToWebServer("/save_game", game, function (answer) {
+    let game = { user_token: token, game_mode: mode, game_secret: secretCode,
+                 game_guesses: rows, game_won: won };
+    callDatabase("save_game", game, function () {
         // אין צורך לעשות כלום - המשחק נשמר
     });
 }
@@ -1899,14 +2003,32 @@ function startPage() {
     }
     applyTheme();
 
-    // במשחק ברשת: כתובת השרת היא המחשב שממנו נפתח האתר
-    if (location.hostname != "") {
-        document.getElementById("serverAddress").value = location.hostname;
+    // בודקים שהספרייה של Supabase נטענה (צריך אינטרנט) ושההגדרות ב-config.js מולאו
+    if (typeof supabase == "undefined") {
+        showMessage("loginMessage", "אין חיבור לאינטרנט - ההתחברות לא תעבוד.");
+        return;
+    }
+    if (SUPABASE_URL.indexOf("http") != 0) {
+        showMessage("loginMessage", "צריך למלא את הכתובת והמפתח של Supabase בקובץ config.js.");
+        return;
     }
 
-    // אם פתחו את הקובץ בלחיצה כפולה (ולא דרך השרת) - ההתחברות לא תעבוד, ומסבירים למה
-    if (location.protocol == "file:") {
-        showMessage("loginMessage", "כדי להתחבר צריך להפעיל את web_server.py ולפתוח בדפדפן את http://localhost:8000");
+    // יוצרים את החיבור למסד הנתונים
+    db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // אם המשתמש כבר התחבר בעבר - בודקים שכרטיס הכניסה עדיין טוב, ונכנסים ישר למסך הבית
+    try {
+        let savedToken = localStorage.getItem("token");
+        if (savedToken != null && savedToken != "") {
+            callDatabase("check_token", { user_token: savedToken }, function (username) {
+                if (username != null) {
+                    token = savedToken;
+                    currentUser = username;
+                    showHomeScreen();
+                }
+            });
+        }
+    } catch (error) {
     }
 }
 

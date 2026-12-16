@@ -1,3 +1,3 @@
-# the database file (each computer has its own)
+# local database files (the online site uses Supabase)
 game.db
 __pycache__/

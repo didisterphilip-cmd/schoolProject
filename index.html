@@ -129,6 +129,12 @@
             width: 200px;
         }
 
+        #roomCodeInput {
+            width: 80px;
+            text-align: center;
+            letter-spacing: 3px;
+        }
+
         select, input[type="text"] {
             font-size: 16px;
             padding: 5px 8px;
@@ -559,6 +565,11 @@
             --glow: rgba(90, 140, 255, 0.45);
         }
 
+        #netCreateButton, #netJoinButton {
+            background-color: rgba(40, 190, 190, 0.25);
+            --glow: rgba(40, 190, 190, 0.45);
+        }
+
         #registerButton {
             background-color: rgba(60, 190, 110, 0.25);
             --glow: rgba(60, 190, 110, 0.45);
@@ -969,15 +980,21 @@
 
     <!-- מסך 5: משחק ברשת - שני שחקנים משני מחשבים שונים -->
     <div id="networkScreen" class="screen" style="display: none;">
-        <h2>משחק ברשת - שני מחשבים</h2>
+        <h2>משחק ברשת - מכל מקום בעולם</h2>
 
-        <!-- חיבור לשרת -->
-        <div id="netConnectPart">
-            <p>השחקן הראשון שמתחבר בוחר את הצירוף, והשחקן השני מנחש.
-                יוצר הצירוף משחק לפי ההגדרות שבחר במסך הקודם.</p>
-            <label for="serverAddress">כתובת השרת:</label>
-            <input type="text" id="serverAddress" value="localhost">
-            <button id="netConnectButton">התחבר</button>
+        <!-- בחירה: ליצור משחק חדש או להצטרף למשחק עם קוד -->
+        <div id="netChoosePart">
+            <p>שחקן אחד יוצר משחק ומקבל קוד חדר, והשחקן השני מצטרף עם הקוד -
+                מכל מחשב ומכל מקום בעולם. יוצר המשחק משחק לפי ההגדרות שבחר במסך הקודם.</p>
+            <div class="setting">
+                <label>משחק חדש:</label>
+                <button id="netCreateButton">צור משחק</button>
+            </div>
+            <div class="setting">
+                <label for="roomCodeInput">יש לי קוד:</label>
+                <input type="text" id="roomCodeInput" maxlength="4" placeholder="1234">
+                <button id="netJoinButton">הצטרף</button>
+            </div>
         </div>
 
         <p id="netStatus"></p>
@@ -987,7 +1004,7 @@
             <p>בחר צבע מהלוח ואז לחץ על קובייה. אסור לחזור על אותו צבע פעמיים.</p>
             <div id="netSecretPalette" class="palette"></div>
             <div id="netSecretCubes" class="cubes"></div>
-            <button id="netSendSecretButton">שלח את הצירוף</button>
+            <button id="netSendSecretButton">פתח חדר</button>
         </div>
 
         <!-- הלוח של הניחושים (שני השחקנים רואים אותו) -->
@@ -1010,6 +1027,10 @@
         <button id="netNewGameButton">משחק חדש</button>
     </div>
 
+    <!-- הספרייה של Supabase (מסד הנתונים והחדרים של המשחק ברשת) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- הכתובת והמפתח של Supabase -->
+    <script src="config.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
