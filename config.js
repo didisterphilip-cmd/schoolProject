@@ -10,5 +10,5 @@
 // המפתח הזה ציבורי בכוונה, ומותר שיופיע באתר: הוא מאפשר רק להפעיל את הפונקציות
 // שהגדרנו (register, login, save_game...), ולא לקרוא או לשנות את הטבלאות ישירות.
 
-const SUPABASE_URL = "PUT-YOUR-SUPABASE-URL-HERE";
-const SUPABASE_KEY = "PUT-YOUR-SUPABASE-KEY-HERE";
+const SUPABASE_URL = "https://ucvdfkyvlipjchchzpre.supabase.co";
+const SUPABASE_KEY = "sb_publishable_1-spzjez5hXvOciuq2mk9g_VgAMrg6m";
