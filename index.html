@@ -30,6 +30,7 @@
 
         h1 {
             text-align: center;
+            margin: 6px 0 16px 0;           /* פחות רווח מעל ומתחת לכותרת */
             color: white;
             font-size: 36px;
             letter-spacing: 1px;
@@ -526,6 +527,39 @@
         }
 
         /* ===== מסך ההתחברות ===== */
+
+        /* רווחים קטנים יותר בין השורות, כדי שכל המסך ייכנס בלי לגלול */
+        #loginScreen {
+            padding-top: 14px;
+            padding-bottom: 14px;
+        }
+
+        #loginScreen h2 {
+            margin: 0 0 12px 0;
+        }
+
+        #loginScreen h3 {
+            margin: 12px 0 8px 0;
+        }
+
+        #loginScreen .setting {
+            margin-bottom: 8px;
+        }
+
+        #loginScreen .legend {
+            margin: 4px 0;
+        }
+
+        /* הודעת השגיאה לא תופסת מקום כשהיא ריקה */
+        #loginScreen .message {
+            min-height: 0;
+            margin-top: 4px;
+        }
+
+        /* השורה של כפתורי "התחבר" ו"צור חשבון חדש" */
+        #loginScreen .setting button {
+            margin-top: 0;
+        }
         input[type="password"] {
             font-size: 16px;
             padding: 5px 8px;
