@@ -1623,7 +1623,7 @@ document.getElementById("paperNewGameButton").addEventListener("click", newGameC
 // ----- משתנים של חלק 5 -----
 
 let currentUser = "";       // שם המשתמש המחובר
-let colorTheme = "";        // ערכת הצבעים: "" (סגול), "ocean", "sunset", "forest" או "candy"
+let colorTheme = "";        // ערכת הצבעים: "" (לבנדר), "sky", "sea", "forest" או "sand"
 let darkMode = false;       // האם המצב הכהה פועל
 
 
@@ -1842,11 +1842,11 @@ function applyTheme() {
     // מסמנים את הכפתורים שנבחרו
     markChosen("lightButton", !darkMode);
     markChosen("darkButton", darkMode);
-    markChosen("themePurple", colorTheme == "");
-    markChosen("themeOcean", colorTheme == "ocean");
-    markChosen("themeSunset", colorTheme == "sunset");
+    markChosen("themeLavender", colorTheme == "");
+    markChosen("themeSky", colorTheme == "sky");
+    markChosen("themeSea", colorTheme == "sea");
     markChosen("themeForest", colorTheme == "forest");
-    markChosen("themeCandy", colorTheme == "candy");
+    markChosen("themeSand", colorTheme == "sand");
 
     // זוכרים את הבחירה בדפדפן, כדי שהיא תישאר גם בפעם הבאה
     // (try ו-catch - כי בחלק מהדפדפנים אסור לשמור, ואז פשוט לא שומרים)
@@ -1891,7 +1891,7 @@ function startPage() {
     // טוענים את העיצוב ששמרנו בפעם הקודמת
     try {
         let savedTheme = localStorage.getItem("colorTheme");
-        if (savedTheme != null) {
+        if (savedTheme == "sky" || savedTheme == "sea" || savedTheme == "forest" || savedTheme == "sand") {
             colorTheme = savedTheme;
         }
         darkMode = localStorage.getItem("darkMode") == "true";
@@ -1926,11 +1926,11 @@ document.getElementById("darkButton").addEventListener("click", function () {
     darkMode = true;
     applyTheme();
 });
-connectThemeButton("themePurple", "");
-connectThemeButton("themeOcean", "ocean");
-connectThemeButton("themeSunset", "sunset");
+connectThemeButton("themeLavender", "");
+connectThemeButton("themeSky", "sky");
+connectThemeButton("themeSea", "sea");
 connectThemeButton("themeForest", "forest");
-connectThemeButton("themeCandy", "candy");
+connectThemeButton("themeSand", "sand");
 document.addEventListener("mousemove", moveTorch);
 
 startPage();

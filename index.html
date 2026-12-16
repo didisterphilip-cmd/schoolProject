@@ -104,6 +104,22 @@
             margin-bottom: 15px;
         }
 
+        /* הכותרת בתחילת כל שורה (למשל "שם משתמש:") - תמיד באותו רוחב,
+           כדי שהתיבות והכפתורים שאחריה יתחילו באותו מקום */
+        .setting > label:first-child {
+            display: inline-block;
+            min-width: 11em;
+        }
+
+        /* כל מה שבשורה (כותרת, תיבות, כפתורים) ממורכז לגובה - כדי שיהיו באותו קו */
+        .setting > * {
+            vertical-align: middle;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 200px;
+        }
+
         select, input[type="text"] {
             font-size: 16px;
             padding: 5px 8px;
@@ -404,54 +420,54 @@
            כל ערכה היא class על ה-body, והיא רק משנה את צבעי הרקע (המשתנים).
            ===================================================================== */
 
-        /* סגול - ערכת ברירת המחדל */
+        /* לבנדר - סגול רך (ערכת ברירת המחדל) */
         body {
-            --spot1: rgba(255, 170, 210, 0.8);
-            --spot2: rgba(130, 215, 255, 0.85);
-            --spot3: rgba(140, 235, 210, 0.6);
-            --spot4: rgba(190, 165, 255, 0.85);
-            --start: #8fa8ff;
-            --end: #e9a8dc;
+            --spot1: rgba(222, 205, 240, 0.75);
+            --spot2: rgba(190, 210, 240, 0.7);
+            --spot3: rgba(235, 215, 228, 0.6);
+            --spot4: rgba(200, 188, 232, 0.75);
+            --start: #a9a6d8;
+            --end: #d4bfdc;
         }
 
-        /* אוקיינוס - כחול וטורקיז */
-        body.ocean {
-            --spot1: rgba(120, 230, 255, 0.85);
-            --spot2: rgba(90, 160, 255, 0.8);
-            --spot3: rgba(110, 240, 200, 0.7);
-            --spot4: rgba(60, 120, 230, 0.75);
-            --start: #5fa8f5;
-            --end: #4fd1c5;
+        /* שמיים - כחול בהיר, עננים לבנים ושמש רכה */
+        body.sky {
+            --spot1: rgba(255, 255, 255, 0.55);
+            --spot2: rgba(255, 236, 180, 0.5);
+            --spot3: rgba(200, 228, 250, 0.7);
+            --spot4: rgba(160, 200, 240, 0.7);
+            --start: #7eb0e0;
+            --end: #b7d6ee;
         }
 
-        /* שקיעה - כתום, ורוד וצהוב */
-        body.sunset {
-            --spot1: rgba(255, 200, 120, 0.85);
-            --spot2: rgba(255, 130, 150, 0.8);
-            --spot3: rgba(255, 230, 140, 0.7);
-            --spot4: rgba(240, 110, 170, 0.75);
-            --start: #ff9a6b;
-            --end: #f06292;
+        /* ים - טורקיז עמוק ומים רדודים */
+        body.sea {
+            --spot1: rgba(170, 225, 220, 0.65);
+            --spot2: rgba(110, 180, 200, 0.6);
+            --spot3: rgba(235, 225, 195, 0.45);
+            --spot4: rgba(80, 150, 170, 0.6);
+            --start: #4f8fa6;
+            --end: #7fbfb6;
         }
 
-        /* יער - ירוק */
+        /* יער - ירוק עלים וטחב */
         body.forest {
-            --spot1: rgba(190, 240, 140, 0.8);
-            --spot2: rgba(110, 210, 160, 0.8);
-            --spot3: rgba(230, 240, 150, 0.6);
-            --spot4: rgba(70, 170, 120, 0.75);
-            --start: #66bb6a;
-            --end: #26a69a;
+            --spot1: rgba(200, 220, 170, 0.6);
+            --spot2: rgba(140, 180, 130, 0.6);
+            --spot3: rgba(230, 225, 180, 0.45);
+            --spot4: rgba(100, 145, 105, 0.6);
+            --start: #6b8f6a;
+            --end: #a3bd94;
         }
 
-        /* ממתק - ורוד וסגול בהיר */
-        body.candy {
-            --spot1: rgba(255, 180, 230, 0.85);
-            --spot2: rgba(255, 220, 160, 0.75);
-            --spot3: rgba(200, 180, 255, 0.75);
-            --spot4: rgba(255, 140, 200, 0.75);
-            --start: #ff9ad5;
-            --end: #b99aff;
+        /* חול - צבעי מדבר חמים */
+        body.sand {
+            --spot1: rgba(245, 225, 190, 0.65);
+            --spot2: rgba(220, 180, 140, 0.55);
+            --spot3: rgba(250, 240, 215, 0.5);
+            --spot4: rgba(195, 150, 115, 0.55);
+            --start: #b99472;
+            --end: #dcc3a1;
         }
 
         /* ===== מצב כהה =====
@@ -507,10 +523,12 @@
             bottom: 0;
             pointer-events: none;
             z-index: 100;
-            background: radial-gradient(circle 150px at var(--x, 50%) var(--y, 50%),
-                rgba(255, 240, 200, 0.18) 0%,
-                rgba(255, 240, 200, 0.06) 45%,
-                rgba(0, 0, 0, 0.45) 100%);
+            /* מרכז בהיר וחם, שוליים רכים, ומחוץ לעיגול - חושך */
+            background: radial-gradient(circle 170px at var(--x, 50%) var(--y, 50%),
+                rgba(255, 244, 214, 0.38) 0%,
+                rgba(255, 244, 214, 0.22) 40%,
+                rgba(255, 244, 214, 0.08) 70%,
+                rgba(0, 0, 0, 0.62) 100%);
         }
 
         body.dark #torch {
@@ -556,11 +574,11 @@
             margin: 0 4px;
         }
 
-        #themePurple { background: linear-gradient(135deg, #8fa8ff, #e9a8dc); }
-        #themeOcean  { background: linear-gradient(135deg, #5fa8f5, #4fd1c5); }
-        #themeSunset { background: linear-gradient(135deg, #ff9a6b, #f06292); }
-        #themeForest { background: linear-gradient(135deg, #66bb6a, #26a69a); }
-        #themeCandy  { background: linear-gradient(135deg, #ff9ad5, #b99aff); }
+        #themeLavender { background: linear-gradient(135deg, #a9a6d8, #d4bfdc); }
+        #themeSky      { background: linear-gradient(135deg, #7eb0e0, #b7d6ee); }
+        #themeSea      { background: linear-gradient(135deg, #4f8fa6, #7fbfb6); }
+        #themeForest   { background: linear-gradient(135deg, #6b8f6a, #a3bd94); }
+        #themeSand     { background: linear-gradient(135deg, #b99472, #dcc3a1); }
 
         /* ===== מסך הבית ===== */
 
@@ -624,9 +642,11 @@
         }
 
         /* משחק אחד ברשימת המשחקים האחרונים */
+        /* כל משחק הוא שורה עם 4 עמודות קבועות: סוג המשחק | הצירוף | התאריך | התוצאה.
+           grid = רשת: כל עמודה תמיד באותו רוחב, ולכן הכל מסודר אחד מתחת לשני */
         .recentGame {
-            display: flex;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: 110px 1fr 140px 60px;
             align-items: center;
             gap: 12px;
             padding: 8px 10px;
@@ -648,7 +668,6 @@
 
         .recentResult {
             font-weight: bold;
-            margin-right: auto;             /* דוחף את התוצאה לצד השמאלי של השורה */
         }
 
         /* =====================================================================
@@ -747,21 +766,26 @@
             <input type="password" id="passwordInput">
         </div>
 
-        <button id="loginButton">התחבר</button>
-        <button id="registerButton">צור חשבון חדש</button>
+        <div class="setting">
+            <label></label>
+            <button id="loginButton">התחבר</button>
+            <button id="registerButton">צור חשבון חדש</button>
+        </div>
         <div id="loginMessage" class="message"></div>
 
         <h3>בחר עיצוב</h3>
         <div class="setting">
+            <label>מצב:</label>
             <button id="lightButton">☀️ בהיר</button>
             <button id="darkButton">🌙 כהה</button>
         </div>
         <div class="setting">
-            <button class="themeButton" id="themePurple" title="סגול"></button>
-            <button class="themeButton" id="themeOcean" title="אוקיינוס"></button>
-            <button class="themeButton" id="themeSunset" title="שקיעה"></button>
+            <label>ערכת צבעים:</label>
+            <button class="themeButton" id="themeLavender" title="לבנדר"></button>
+            <button class="themeButton" id="themeSky" title="שמיים"></button>
+            <button class="themeButton" id="themeSea" title="ים"></button>
             <button class="themeButton" id="themeForest" title="יער"></button>
-            <button class="themeButton" id="themeCandy" title="ממתק"></button>
+            <button class="themeButton" id="themeSand" title="חול"></button>
         </div>
     </div>
 
