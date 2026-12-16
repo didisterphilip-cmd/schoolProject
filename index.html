@@ -444,6 +444,10 @@
             --spot4: rgba(200, 188, 232, 0.75);
             --start: #a9a6d8;
             --end: #d4bfdc;
+            /* במצב כהה: */
+            --darkStart: #1c1a33;             /* צבע הרקע הכהה (התחלה) */
+            --darkEnd: #2e2548;               /* צבע הרקע הכהה (סוף) */
+            --accent: #c4b5fd;                /* צבע הדגשה בהיר: כותרות, המתג, ואור עדין ברקע */
         }
 
         /* שמיים - כחול בהיר, עננים לבנים ושמש רכה */
@@ -454,6 +458,10 @@
             --spot4: rgba(160, 200, 240, 0.7);
             --start: #7eb0e0;
             --end: #b7d6ee;
+            /* במצב כהה: */
+            --darkStart: #0e1c33;             /* צבע הרקע הכהה (התחלה) */
+            --darkEnd: #1b3352;               /* צבע הרקע הכהה (סוף) */
+            --accent: #9cc9f5;                /* צבע הדגשה בהיר: כותרות, המתג, ואור עדין ברקע */
         }
 
         /* ים - טורקיז עמוק ומים רדודים */
@@ -464,6 +472,10 @@
             --spot4: rgba(80, 150, 170, 0.6);
             --start: #4f8fa6;
             --end: #7fbfb6;
+            /* במצב כהה: */
+            --darkStart: #0a2329;             /* צבע הרקע הכהה (התחלה) */
+            --darkEnd: #123a40;               /* צבע הרקע הכהה (סוף) */
+            --accent: #7fd6c8;                /* צבע הדגשה בהיר: כותרות, המתג, ואור עדין ברקע */
         }
 
         /* יער - ירוק עלים וטחב */
@@ -474,6 +486,10 @@
             --spot4: rgba(100, 145, 105, 0.6);
             --start: #6b8f6a;
             --end: #a3bd94;
+            /* במצב כהה: */
+            --darkStart: #111f16;             /* צבע הרקע הכהה (התחלה) */
+            --darkEnd: #22362a;               /* צבע הרקע הכהה (סוף) */
+            --accent: #a8d39a;                /* צבע הדגשה בהיר: כותרות, המתג, ואור עדין ברקע */
         }
 
         /* חול - צבעי מדבר חמים */
@@ -484,30 +500,38 @@
             --spot4: rgba(195, 150, 115, 0.55);
             --start: #b99472;
             --end: #dcc3a1;
+            /* במצב כהה: */
+            --darkStart: #241b14;             /* צבע הרקע הכהה (התחלה) */
+            --darkEnd: #3a2c20;               /* צבע הרקע הכהה (סוף) */
+            --accent: #e8c79a;                /* צבע הדגשה בהיר: כותרות, המתג, ואור עדין ברקע */
         }
 
         /* ===== מצב כהה =====
-           אותה ערכת צבעים, אבל הרקע כהה (color-mix מערבב את הצבע עם צבע כהה מאוד),
-           והטקסט והזכוכית בהירים על רקע כהה. */
+           כל ערכת צבעים מגדירה לעצמה צבעים כהים משלה (למעלה, בכל ערכה):
+             --darkStart ו---darkEnd = הרקע הכהה, --accent = צבע הדגשה בהיר.
+           ככה גם במצב כהה כל ערכה נראית אחרת: שמיים בכחול לילה, יער בירוק כהה וכו'.
+           color-mix מערבב שני צבעים, למשל: 20% מצבע ההדגשה + 80% שקוף = הדגשה חלשה ועדינה. */
         body.dark {
             color: #ecebff;
             background:
-                radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--spot1) 40%, transparent), transparent 38%),
-                radial-gradient(circle at 88% 22%, color-mix(in srgb, var(--spot2) 40%, transparent), transparent 40%),
-                radial-gradient(circle at 75% 85%, color-mix(in srgb, var(--spot3) 35%, transparent), transparent 38%),
-                radial-gradient(circle at 20% 90%, color-mix(in srgb, var(--spot4) 40%, transparent), transparent 42%),
-                linear-gradient(135deg, color-mix(in srgb, var(--start) 25%, #0b0a18), color-mix(in srgb, var(--end) 25%, #0b0a18));
+                radial-gradient(circle at 15% 20%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 40%),
+                radial-gradient(circle at 85% 80%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 42%),
+                linear-gradient(135deg, var(--darkStart), var(--darkEnd));
             background-attachment: fixed;
         }
 
+        /* הזכוכית של המסכים - בגוון של הערכה */
         body.dark .screen {
-            background: linear-gradient(145deg, rgba(40, 35, 70, 0.55), rgba(20, 18, 40, 0.45));
-            border-color: rgba(255, 255, 255, 0.15);
-            border-top-color: rgba(255, 255, 255, 0.35);
+            background: linear-gradient(145deg,
+                color-mix(in srgb, var(--darkEnd) 80%, rgba(255, 255, 255, 0.15)),
+                color-mix(in srgb, var(--darkStart) 75%, transparent));
+            border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+            border-top-color: color-mix(in srgb, var(--accent) 50%, transparent);
         }
 
+        /* כותרות: מלבן לצבע ההדגשה של הערכה */
         body.dark h2 {
-            background: linear-gradient(90deg, #d9d4ff, #8fb4ff);
+            background: linear-gradient(90deg, #ffffff, var(--accent));
             -webkit-background-clip: text;
             background-clip: text;
         }
@@ -653,7 +677,7 @@
         }
 
         body.dark .modeSlider {
-            background: rgba(255, 255, 255, 0.22);
+            background: color-mix(in srgb, var(--accent) 40%, transparent);
         }
 
         /* ----- ערכות הצבעים: עיגול צבעוני, ומתחתיו השם ----- */
@@ -792,7 +816,8 @@
         .statCard:nth-child(3) { animation-delay: 0.2s; }
 
         body.dark .statCard {
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+            background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 18%, transparent), rgba(255, 255, 255, 0.03));
+            border-color: color-mix(in srgb, var(--accent) 30%, transparent);
         }
 
         .statNumber {
