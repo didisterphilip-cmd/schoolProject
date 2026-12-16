@@ -41,6 +41,7 @@ function showScreen(screenId) {
     document.getElementById("paperScreen").style.display = "none";
     document.getElementById("loginScreen").style.display = "none";
     document.getElementById("homeScreen").style.display = "none";
+    document.getElementById("gameDetailScreen").style.display = "none";
     document.getElementById(screenId).style.display = "block";
 }
 
@@ -1895,6 +1896,94 @@ function createRecentGame(game) {
         result.textContent = "הפסדת";
     }
     row.appendChild(result);
+    // לחיצה על המשחק פותחת אותו במסך משלו
+    row.addEventListener("click", function () {
+        showGameDetail(game);
+    });
+    return row;
+}
+
+// ----- מסך של משחק אחד -----
+
+// מציגה משחק אחד מההיסטוריה: הצירוף הסודי, ואז כל ניחוש עם המשוב שלו
+function showGameDetail(game) {
+    document.getElementById("detailTitle").textContent = modeName(game.mode);
+
+    let result = "הפסדת";
+    if (game.won) {
+        result = "ניצחת";
+    }
+    showMessage("detailInfo", formatDate(game.played_at) + " | " + result +
+        " | מספר ניסיונות: " + game.guesses.length);
+
+    let board = document.getElementById("detailBoard");
+    board.innerHTML = "";
+
+    // שורה ראשונה: הצירוף הסודי (אם הוא לא ידוע - סימני שאלה)
+    let spots = game.guesses[0].guess.length;
+    let secretRow = document.createElement("div");
+    secretRow.className = "row";
+    let secretLabel = document.createElement("span");
+    secretLabel.className = "rowLabel";
+    secretLabel.textContent = "הצירוף";
+    secretRow.appendChild(secretLabel);
+    let secretCubes = document.createElement("div");
+    secretCubes.className = "cubes";
+    for (let i = 0; i < spots; i++) {
+        let cube = document.createElement("div");
+        cube.className = "cube showCube";
+        if (game.secret == null) {
+            cube.textContent = "?";
+        } else {
+            paintCube(cube, game.secret[i]);
+        }
+        secretCubes.appendChild(cube);
+    }
+    secretRow.appendChild(secretCubes);
+    board.appendChild(secretRow);
+
+    // שורה לכל ניחוש
+    for (let i = 0; i < game.guesses.length; i++) {
+        board.appendChild(createDetailRow(game.guesses[i], i + 1));
+    }
+
+    showScreen("gameDetailScreen");
+}
+
+// יוצרת שורה של ניחוש אחד: המספר שלו, הקוביות, והמשוב.
+// במשחק רגיל ובמשחק ברשת המשוב הוא קוביות צבעוניות (feedback),
+// ובמשחקים נגד המחשב הוא מספרים (bulls ו-hits).
+function createDetailRow(move, number) {
+    let row = document.createElement("div");
+    row.className = "row";
+
+    let label = document.createElement("span");
+    label.className = "rowLabel";
+    label.textContent = "ניחוש " + number;
+    row.appendChild(label);
+
+    let cubes = document.createElement("div");
+    cubes.className = "cubes";
+    for (let i = 0; i < move.guess.length; i++) {
+        let cube = document.createElement("div");
+        cube.className = "cube showCube";
+        paintCube(cube, move.guess[i]);
+        cubes.appendChild(cube);
+    }
+    row.appendChild(cubes);
+
+    if (move.feedback != null) {
+        let feedbackArea = document.createElement("div");
+        feedbackArea.className = "feedback";
+        feedbackArea.textContent = "משוב:";
+        addFeedbackCubes(feedbackArea, move.feedback);
+        row.appendChild(feedbackArea);
+    } else {
+        let info = document.createElement("span");
+        info.className = "rowInfo";
+        info.textContent = "בול: " + move.bulls + " | פגיעה: " + move.hits;
+        row.appendChild(info);
+    }
     return row;
 }
 
@@ -2067,6 +2156,9 @@ function startPage() {
 document.getElementById("loginButton").addEventListener("click", loginClicked);
 document.getElementById("registerButton").addEventListener("click", registerClicked);
 document.getElementById("logoutButton").addEventListener("click", logoutClicked);
+document.getElementById("detailBackButton").addEventListener("click", function () {
+    showScreen("homeScreen");
+});
 document.getElementById("playButton").addEventListener("click", function () {
     showScreen("settingsScreen");
 });

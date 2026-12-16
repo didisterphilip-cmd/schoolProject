@@ -160,17 +160,21 @@
             padding: 9px 20px;
             margin-top: 10px;
             cursor: pointer;
+            font-weight: 500;               /* טקסט קצת יותר עבה - כדי שיהיה ברור על הזכוכית */
             color: #2b2d42;
-            background-color: rgba(255, 255, 255, 0.12);
-            /* שכבת ברק עדינה מעל צבע הכפתור */
-            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0));
-            border: 1px solid rgba(255, 255, 255, 0.7);
+            /* זכוכית: כמעט שקוף, עם ברק לבן שבא מלמעלה */
+            background-color: rgba(255, 255, 255, 0.08);
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.04) 65%);
+            /* קצה לבן ברור - בהיר יותר למעלה, כמו אור שנופל על זכוכית */
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-top-color: rgba(255, 255, 255, 0.9);
             border-radius: 12px;
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
+            /* מטשטש את מה שמאחורי הכפתור - זה מה שנותן את המראה של זכוכית */
+            backdrop-filter: blur(12px) saturate(150%);
+            -webkit-backdrop-filter: blur(12px) saturate(150%);
             box-shadow:
-                0 3px 8px rgba(60, 40, 120, 0.12),
-                inset 0 1px 0 rgba(255, 255, 255, 0.7);
+                0 4px 12px rgba(40, 30, 90, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.8);
             transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
         }
 
@@ -193,32 +197,32 @@
         /* כפתורי התחלה ואישור - כחול */
         #startButton, #confirmSecretButton, #computerStartButton,
         #netConnectButton, #netSendSecretButton, #paperStartButton, #paperSendButton {
-            background-color: rgba(90, 140, 255, 0.2);
+            background-color: rgba(90, 140, 255, 0.14);
             --glow: rgba(90, 140, 255, 0.45);
         }
 
         /* כפתורים של המשחק נגד המחשב - סגול */
         #computerButton, #computerNextButton, #normalComputerButton, #paperComputerButton {
-            background-color: rgba(160, 100, 240, 0.2);
+            background-color: rgba(160, 100, 240, 0.14);
             --glow: rgba(160, 100, 240, 0.45);
         }
 
         /* כפתור המשחק ברשת - טורקיז */
         #networkButton {
-            background-color: rgba(40, 190, 190, 0.2);
+            background-color: rgba(40, 190, 190, 0.14);
             --glow: rgba(40, 190, 190, 0.45);
         }
 
         /* כפתורי "נחש" - ירוק */
         #guessButton, #netGuessButton {
-            background-color: rgba(60, 190, 110, 0.2);
+            background-color: rgba(60, 190, 110, 0.14);
             --glow: rgba(60, 190, 110, 0.45);
         }
 
         /* כפתורי "משחק חדש" וחזרה - ורוד */
         #newGameButton, #computerNewGameButton, #netNewGameButton,
         #paperNewGameButton, #computerModeBackButton {
-            background-color: rgba(255, 120, 170, 0.2);
+            background-color: rgba(255, 120, 170, 0.14);
             --glow: rgba(255, 120, 170, 0.45);
         }
 
@@ -227,7 +231,7 @@
             font-size: 13px;
             padding: 4px 10px;
             margin-top: 0;
-            background-color: rgba(60, 190, 110, 0.2);
+            background-color: rgba(60, 190, 110, 0.14);
         }
 
         /* הודעות שגיאה */
@@ -545,6 +549,13 @@
             color: #ecebff;
         }
 
+        /* במצב כהה - קצה הזכוכית של הכפתורים עדין יותר */
+        body.dark button {
+            border-color: rgba(255, 255, 255, 0.28);
+            border-top-color: rgba(255, 255, 255, 0.55);
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.02) 65%);
+        }
+
         /* האפשרויות ברשימה נפתחת מופיעות על רקע לבן - לכן הטקסט שלהן כהה */
         body.dark option {
             color: #2b2d42;
@@ -594,22 +605,22 @@
         }
 
         #loginButton, #playButton {
-            background-color: rgba(90, 140, 255, 0.25);
+            background-color: rgba(90, 140, 255, 0.14);
             --glow: rgba(90, 140, 255, 0.45);
         }
 
         #netCreateButton, #netJoinButton {
-            background-color: rgba(40, 190, 190, 0.25);
+            background-color: rgba(40, 190, 190, 0.14);
             --glow: rgba(40, 190, 190, 0.45);
         }
 
         #registerButton {
-            background-color: rgba(60, 190, 110, 0.25);
+            background-color: rgba(60, 190, 110, 0.14);
             --glow: rgba(60, 190, 110, 0.45);
         }
 
         #logoutButton {
-            background-color: rgba(255, 120, 170, 0.2);
+            background-color: rgba(255, 120, 170, 0.14);
             --glow: rgba(255, 120, 170, 0.45);
         }
 
@@ -845,6 +856,36 @@
             animation: rowIn 0.35s ease-out both;
         }
 
+        /* אפשר ללחוץ על משחק - כשהעכבר מעליו הוא מודגש */
+        .recentGame {
+            cursor: pointer;
+            border-radius: 10px;
+            transition: background-color 0.2s;
+        }
+
+        .recentGame:hover {
+            background-color: rgba(255, 255, 255, 0.22);
+        }
+
+        body.dark .recentGame:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        #detailBackButton {
+            background-color: rgba(255, 120, 170, 0.14);
+            --glow: rgba(255, 120, 170, 0.45);
+        }
+
+        /* קוביות שרק מציגים (אי אפשר ללחוץ עליהן) */
+        .showCube {
+            cursor: default;
+            display: flex;                  /* כדי שסימן השאלה יהיה באמצע הקובייה */
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #888888;
+        }
+
         .smallCube {
             width: 20px;
             height: 20px;
@@ -1002,9 +1043,18 @@
         <button id="playButton">בוא נשחק!</button>
 
         <h3>המשחקים האחרונים שלך</h3>
+        <p class="legend">לחץ על משחק כדי לראות את כל הניחושים שלו.</p>
         <div id="recentGames"></div>
 
         <button id="logoutButton">התנתק</button>
+    </div>
+
+    <!-- מסך משחק אחד מההיסטוריה: הצירוף וכל הניחושים -->
+    <div id="gameDetailScreen" class="screen" style="display: none;">
+        <h2 id="detailTitle"></h2>
+        <p id="detailInfo" class="legend"></p>
+        <div id="detailBoard"></div>
+        <button id="detailBackButton">חזרה למסך הבית</button>
     </div>
 
     <!-- מסך 1: הגדרות המשחק -->
