@@ -25,8 +25,6 @@ let attempt = 0;           // מספר הניסיון הנוכחי (1, 2, 3 ...)
 let selectedColor = 0;     // הצבע שהשחקן בחר כרגע מהלוח (0 = עדיין לא נבחר צבע)
 let gameOver = false;      // האם המשחק נגמר (ניצחון או הפסד)
 let currentFeedbackArea;   // אזור המשוב של השורה הנוכחית (שם יוצגו קוביות המשוב)
-let gameAgainst = "computer"; // מי יצר את הצירוף: "computer" = המחשב, "player" = שחקן אחר (בשביל ההיסטוריה)
-let gameRows = [];         // כל הניחושים והמשובים של המשחק (בשביל ההיסטוריה)
 
 
 // ----- פונקציות עזר -----
@@ -40,8 +38,6 @@ function showScreen(screenId) {
     document.getElementById("networkScreen").style.display = "none";
     document.getElementById("computerModeScreen").style.display = "none";
     document.getElementById("paperScreen").style.display = "none";
-    document.getElementById("loginScreen").style.display = "none";
-    document.getElementById("historyScreen").style.display = "none";
     document.getElementById(screenId).style.display = "block";
 }
 
@@ -168,11 +164,9 @@ function startButtonClicked() {
 
     // בודקים מי יוצר את הצירוף הסודי
     if (document.getElementById("modeRandom").checked) {
-        gameAgainst = "computer";
         secret = createRandomSecret();
         startGame();
     } else {
-        gameAgainst = "player";
         openSetupScreen();
     }
 }
@@ -258,7 +252,6 @@ function confirmSecretClicked() {
 // מאפסת את כל המשתנים ומתחילה משחק חדש
 function startGame() {
     attempt = 0;
-    gameRows = [];
     gameOver = false;
     selectedColor = 0;
 
@@ -362,9 +355,6 @@ function guessButtonClicked() {
     let feedback = getFeedback(currentGuess);
     showFeedback(feedback);
 
-    // שומרים את הניחוש והמשוב בשביל ההיסטוריה
-    gameRows.push({ guess: copyArray(currentGuess), feedback: feedback });
-
     // סופרים כמה קוביות ירוקות יש במשוב
     let greenCount = 0;
     for (let i = 0; i < feedback.length; i++) {
@@ -414,10 +404,6 @@ function showFeedback(feedback) {
 // מסיימת את המשחק. won = true אם השחקן ניצח, false אם הפסיד.
 function endGame(won) {
     gameOver = true;
-
-    // שומרים את המשחק במסד הנתונים (הפונקציה saveGame נמצאת בחלק 5)
-    saveGame({ mode: "regular", against: gameAgainst, spots: numSpots, colors: numColors,
-               secret: secret, userWon: won, rows: gameRows });
     document.getElementById("guessButton").style.display = "none";
 
     let endMessage = document.getElementById("endMessage");
@@ -490,7 +476,6 @@ let playerCode = [];          // הצירוף שהשחקן בונה (0 = קוב�
 let computerGuess = [];       // הניחוש הבא שהמחשב ינחש
 let computerAttempts = 0;     // כמה ניחושים המחשב כבר עשה
 let computerPlaying = false;  // האם המחשב כבר התחיל לנחש (ואז אסור לשנות את הצירוף)
-let computerRows = [];        // כל הניחושים של המחשב והמשובים (בשביל ההיסטוריה)
 
 
 // ----- פונקציות עזר לחלק 2 -----
@@ -546,7 +531,6 @@ function computerButtonClicked() {
     playerCode = createEmptyArray();
     computerAttempts = 0;
     computerPlaying = false;
-    computerRows = [];
     selectedColor = 0;
 
     // בונים את לוח הצבעים ואת הקוביות הריקות של הצירוף
@@ -670,17 +654,12 @@ function computerNextClicked() {
     // מציגים שורה עם הניחוש והמשוב. info = הטקסט של בול ופגיעה בשורה הזו.
     let info = addComputerRow(computerGuess, bulls, hits);
 
-    // שומרים את הניחוש והמשוב בשביל ההיסטוריה
-    computerRows.push({ guess: copyArray(computerGuess), bulls: bulls, hits: hits });
-
     // אם כל המקומות בול - המחשב ניצח
     if (bulls == numSpots) {
         document.getElementById("computerNextButton").style.display = "none";
         let endMessage = document.getElementById("computerEndMessage");
         endMessage.className = "lose";
         endMessage.textContent = "המחשב פיצח את הצירוף שלך! מספר ניסיונות: " + computerAttempts;
-        saveGame({ mode: "computer", spots: numSpots, colors: numColors,
-                   secret: playerCode, userWon: false, rows: computerRows });
         return;
     }
 
@@ -696,8 +675,6 @@ function computerNextClicked() {
         let endMessage = document.getElementById("computerEndMessage");
         endMessage.className = "win";
         endMessage.textContent = "ניצחת! המחשב לא הצליח לפצח את הצירוף שלך ב-" + maxAttempts + " ניסיונות.";
-        saveGame({ mode: "computer", spots: numSpots, colors: numColors,
-                   secret: playerCode, userWon: true, rows: computerRows });
         return;
     }
 
@@ -834,6 +811,7 @@ document.getElementById("computerNewGameButton").addEventListener("click", newGa
 
 // ----- משתנים של המשחק ברשת -----
 
+let SERVER_PORT = 8765;     // הפורט של השרת (צריך להיות זהה לזה שבקובץ server.py)
 let socket = null;          // החיבור לשרת (WebSocket)
 let myRole = "";            // התפקיד שלי: "creator" = יוצר הצירוף, "guesser" = המנחש
 let netSecret = [];         // הצירוף שיוצר הצירוף בונה (0 = קובייה ריקה)
@@ -877,27 +855,34 @@ function networkButtonClicked() {
 
 // פועלת כשלוחצים על "התחבר"
 function netConnectClicked() {
+    let address = document.getElementById("serverAddress").value;
+
+    // מנקים את הכתובת מטעויות נפוצות, כדי שיישאר רק ה-IP (למשל 192.168.1.15):
+    address = address.trim();                      // רווחים בהתחלה ובסוף
+    address = address.replace("http://", "");      // אם כתבו http:// בהתחלה
+    address = address.replace("https://", "");
+    address = address.replace("ws://", "");
+    address = address.split("/")[0];               // אם יש "/" בסוף
+    address = address.split(":")[0];              // אם כתבו גם פורט, למשל :8765
+    if (address == "") {
+        address = "localhost";
+    }
+    document.getElementById("serverAddress").value = address;
+
     // אם כבר יש חיבור פתוח מניסיון קודם - סוגרים אותו לפני שמתחברים מחדש
     if (socket != null) {
         socket.close();
     }
 
-    showMessage("netStatus", "מתחבר לשרת...");
+    showMessage("netStatus", "מתחבר לשרת " + address + "...");
 
-    // מתחברים לאותו שרת שממנו הגיע האתר. location.host = הכתובת של האתר שפתוח עכשיו,
-    // למשל bulls-game.onrender.com. לכן לא צריך לדעת IP ולא צריך להיות באותה רשת.
-    // ה-token אומר לשרת מי המשתמש, כדי שהמשחק יישמר בהיסטוריה של שני השחקנים.
-    // אם האתר נפתח בחיבור מאובטח (https, כמו ב-Render) - גם החיבור לשרת צריך להיות מאובטח (wss).
-    let protocol = "ws://";
-    if (location.protocol == "https:") {
-        protocol = "wss://";
-    }
-    socket = new WebSocket(protocol + location.host + "/ws?token=" + token);
+    // יוצרים חיבור WebSocket לשרת, למשל: ws://192.168.1.15:8765
+    socket = new WebSocket("ws://" + address + ":" + SERVER_PORT);
 
     // מחברים פונקציות לאירועים של החיבור
     socket.addEventListener("message", netMessageReceived);   // הגיעה הודעה מהשרת
     socket.addEventListener("error", function () {            // החיבור נכשל
-        showMessage("netStatus", "לא הצלחתי להתחבר לשרת. נסה שוב בעוד רגע.");
+        showMessage("netStatus", "לא הצלחתי להתחבר לשרת. בדוק שהשרת פועל ושהכתובת נכונה.");
     });
 }
 
@@ -914,11 +899,7 @@ function sendToServer(message) {
 function netMessageReceived(event) {
     let message = JSON.parse(event.data);
 
-    if (message.type == "notLoggedIn") {
-        // השרת לא מכיר את המשתמש - צריך להתחבר מחדש
-        showMessage("netStatus", "צריך להתחבר מחדש כדי לשחק ברשת.");
-        socket.close();
-    } else if (message.type == "full") {
+    if (message.type == "full") {
         // כבר יש שני שחקנים בשרת
         showMessage("netStatus", "כבר יש שני שחקנים מחוברים לשרת. נסה שוב אחר כך.");
         socket.close();
@@ -934,7 +915,7 @@ function netMessageReceived(event) {
         }
     } else if (message.type == "partner") {
         // (רק ליוצר הצירוף) השחקן השני התחבר
-        showMessage("netMessage", "השחקן השני התחבר: " + message.partner);
+        showMessage("netMessage", "השחקן השני התחבר!");
     } else if (message.type == "start") {
         // (רק למנחש) הצירוף מוכן - מתחילים לנחש עם ההגדרות של יוצר הצירוף
         numSpots = message.spots;
@@ -1567,21 +1548,6 @@ function startFixing() {
 // מסיימת את המשחק ומציגה הודעה. className = "win" או "lose" (קובע את צבע ההודעה)
 function endPaperGame(text, className) {
     paperGameOver = true;
-
-    // שומרים את המשחק בהיסטוריה. "win" = השחקן ניצח (המחשב לא הצליח לנחש).
-    // את הצירוף המחשב לא יודע (הוא על הדף!) - הוא ידוע רק אם המחשב ניחש אותו, ואז זה הניחוש האחרון.
-    let rows = [];
-    for (let i = 0; i < paperGuesses.length; i++) {
-        rows.push({ guess: paperGuesses[i], bulls: Number(paperBullsSelects[i].value),
-                    hits: Number(paperHitsSelects[i].value) });
-    }
-    let code = null;
-    if (className != "win") {
-        code = paperGuesses[paperGuesses.length - 1];
-    }
-    saveGame({ mode: "paper", spots: numSpots, colors: numColors,
-               secret: code, userWon: className == "win", rows: rows });
-
     document.getElementById("paperSendButton").style.display = "none";
     let endMessage = document.getElementById("paperEndMessage");
     endMessage.className = className;
@@ -1596,378 +1562,3 @@ document.getElementById("computerModeBackButton").addEventListener("click", newG
 document.getElementById("paperStartButton").addEventListener("click", paperStartClicked);
 document.getElementById("paperSendButton").addEventListener("click", paperSendClicked);
 document.getElementById("paperNewGameButton").addEventListener("click", newGameClicked);
-
-
-// =====================================================================
-// =====================================================================
-// =====================================================================
-//
-//              חלק 5: משתמשים, התחברות והיסטוריית משחקים
-//         (מדבר עם השרת server.py, ששומר הכל במסד הנתונים)
-//
-// =====================================================================
-// =====================================================================
-// =====================================================================
-
-// איך זה עובד:
-// - בכניסה לאתר השחקן מתחבר עם שם משתמש וסיסמה. בפעם הראשונה המשתמש נוצר.
-// - השרת מחזיר "כרטיס כניסה" (token). שומרים אותו, ושולחים אותו בכל בקשה לשרת,
-//   כדי שהשרת ידע מי המשתמש בלי לשלוח שוב את הסיסמה.
-// - בסוף כל משחק שולחים אותו לשרת, והשרת שומר אותו במסד הנתונים (המשחק ברשת נשמר ע"י השרת עצמו).
-// - בלשונית "ההיסטוריה שלי" מבקשים מהשרת את כל המשחקים של המשתמש ומציגים אותם.
-//
-// fetch שולחת בקשה לשרת. התשובה מגיעה אחרי זמן מה, ולכן נותנים לה פונקציה
-// שתופעל כשהתשובה מגיעה (בעזרת then).
-
-
-// ----- משתנים של חלק 5 -----
-
-let token = "";          // "כרטיס הכניסה" שהשרת נתן למשתמש אחרי ההתחברות
-let currentUser = "";    // שם המשתמש המחובר
-
-
-// ----- פונקציות עזר לחלק 5 -----
-
-// שולחת בקשה לשרת. method = "GET" (לקבל מידע) או "POST" (לשלוח מידע).
-// url = הכתובת בשרת, למשל "/api/login". body = המידע לשליחה (או null).
-// onDone = פונקציה שתקבל את התשובה של השרת (אובייקט).
-function apiRequest(method, url, body, onDone) {
-    let options = {
-        method: method,
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token }
-    };
-    if (body != null) {
-        options.body = JSON.stringify(body);
-    }
-    fetch(url, options)
-        .then(function (response) {
-            return response.json();          // הופכים את התשובה (טקסט JSON) לאובייקט
-        })
-        .then(function (data) {
-            onDone(data);
-        })
-        .catch(function () {
-            onDone({ ok: false, error: "אין חיבור לשרת. בדוק שהשרת (server.py) פועל." });
-        });
-}
-
-// שומרת את ה-token בדפדפן, כדי שהמשתמש יישאר מחובר גם אחרי רענון הדף.
-// (try ו-catch - כי בחלק מהדפדפנים אסור לשמור, ואז פשוט לא שומרים)
-function rememberToken(value) {
-    try {
-        if (value == "") {
-            localStorage.removeItem("bullsToken");
-        } else {
-            localStorage.setItem("bullsToken", value);
-        }
-    } catch (error) {
-        // לא נורא - המשתמש יצטרך להתחבר שוב אחרי רענון
-    }
-}
-
-// קוראת את ה-token ששמרנו בדפדפן (או "" אם אין)
-function loadToken() {
-    try {
-        let saved = localStorage.getItem("bullsToken");
-        if (saved != null) {
-            return saved;
-        }
-    } catch (error) {
-        // אין גישה לזיכרון של הדפדפן
-    }
-    return "";
-}
-
-
-// ----- התחברות והתנתקות -----
-
-// פועלת כשלוחצים על "כניסה"
-function loginClicked() {
-    let username = document.getElementById("usernameInput").value.trim();
-    let password = document.getElementById("passwordInput").value;
-
-    if (username == "" || password == "") {
-        showMessage("loginMessage", "יש להקליד שם משתמש וסיסמה");
-        return;
-    }
-    showMessage("loginMessage", "מתחבר...");
-
-    apiRequest("POST", "/api/login", { username: username, password: password }, function (data) {
-        if (!data.ok) {
-            showMessage("loginMessage", data.error);
-            return;
-        }
-        token = data.token;
-        rememberToken(token);
-        document.getElementById("passwordInput").value = "";
-        enterGame(data.username, data.isNew);
-    });
-}
-
-// מציגה את פס המשתמש ואת מסך ההגדרות - אחרי התחברות מוצלחת
-function enterGame(username, isNew) {
-    currentUser = username;
-    document.getElementById("userNameText").textContent = username;
-    document.getElementById("userBar").style.display = "flex";
-    showMessage("loginMessage", "");
-    if (isNew) {
-        showMessage("settingsMessage", "המשתמש " + username + " נוצר בהצלחה. ברוך הבא!");
-    } else {
-        showMessage("settingsMessage", "");
-    }
-    showScreen("settingsScreen");
-}
-
-// אם באמצע משחק ברשת - מתנתקים ממנו (כשעוברים להיסטוריה או מתנתקים)
-function leaveNetworkGame() {
-    if (socket != null) {
-        netGameOver = true;
-        socket.close();
-    }
-}
-
-// פועלת כשלוחצים על "התנתק"
-function logoutClicked() {
-    leaveNetworkGame();
-    apiRequest("POST", "/api/logout", null, function (data) {
-        // לא משנה מה השרת ענה - בכל מקרה מתנתקים
-    });
-    token = "";
-    currentUser = "";
-    rememberToken("");
-    document.getElementById("userBar").style.display = "none";
-    showScreen("loginScreen");
-}
-
-
-// ----- שמירת משחק -----
-
-// שולחת לשרת משחק שנגמר. game הוא אובייקט עם: mode (סוג המשחק), against (נגד מי),
-// spots, colors, secret (הצירוף), userWon (האם המשתמש ניצח), rows (כל הניחושים).
-function saveGame(game) {
-    apiRequest("POST", "/api/games", game, function (data) {
-        if (!data.ok) {
-            console.log("המשחק לא נשמר: " + data.error);
-        }
-    });
-}
-
-
-// ----- ההיסטוריה -----
-
-// פועלת כשלוחצים על "ההיסטוריה שלי"
-function historyClicked() {
-    leaveNetworkGame();
-    document.getElementById("historyList").innerHTML = "";
-    showMessage("historyMessage", "טוען...");
-    showScreen("historyScreen");
-
-    apiRequest("GET", "/api/games", null, function (data) {
-        if (!data.ok) {
-            showMessage("historyMessage", data.error);
-            return;
-        }
-        if (data.games.length == 0) {
-            showMessage("historyMessage", "עוד לא שיחקת אף משחק.");
-            return;
-        }
-        showMessage("historyMessage", "");
-        for (let i = 0; i < data.games.length; i++) {
-            addHistoryItem(data.games[i]);
-        }
-    });
-}
-
-// מוסיפה לרשימה משחק אחד: הצירוף, התאריך והשעה, ומי ניצח
-function addHistoryItem(game) {
-    let item = document.createElement("div");
-    item.className = "historyItem";
-
-    // הצירוף - קוביות קטנות
-    item.appendChild(createSmallCubes(game.secret, game.spots));
-
-    // התאריך והשעה
-    let date = document.createElement("span");
-    date.className = "historyDate";
-    date.textContent = formatDate(game.played_at);
-    item.appendChild(date);
-
-    // מי ניצח: אם המשתמש ניצח - בירוק עם "(אתה)", אחרת - באדום
-    let winner = document.createElement("span");
-    if (game.winner == currentUser) {
-        winner.className = "historyWinner winnerMe";
-        winner.textContent = game.winner + " (אתה)";
-    } else {
-        winner.className = "historyWinner winnerOther";
-        winner.textContent = game.winner;
-    }
-    item.appendChild(winner);
-
-    // לחיצה על המשחק פותחת אותו על כל המסך
-    item.addEventListener("click", function () {
-        showGameDetail(game);
-    });
-
-    document.getElementById("historyList").appendChild(item);
-}
-
-// יוצרת שורה של קוביות קטנות לצירוף. אם הצירוף לא ידוע (צירוף על דף שהמחשב לא ניחש) - סימני שאלה.
-function createSmallCubes(code, spots) {
-    let area = document.createElement("div");
-    area.className = "cubes";
-    for (let i = 0; i < spots; i++) {
-        let cube = document.createElement("div");
-        cube.className = "smallCube";
-        if (code == null) {
-            cube.textContent = "?";
-        } else {
-            paintCube(cube, code[i]);
-        }
-        area.appendChild(cube);
-    }
-    return area;
-}
-
-// הופכת את הזמן ששמור במסד הנתונים לתאריך ושעה בעברית, בשעון של המחשב שלנו
-function formatDate(text) {
-    let date = new Date(text);
-    let time = date.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
-    return date.toLocaleDateString("he-IL") + " " + time;
-}
-
-// שם בעברית לכל סוג משחק
-function modeName(mode) {
-    if (mode == "regular") {
-        return "משחק רגיל";
-    } else if (mode == "computer") {
-        return "משחק נגד המחשב";
-    } else if (mode == "paper") {
-        return "משחק נגד המחשב - צירוף על דף";
-    }
-    return "משחק ברשת";
-}
-
-
-// ----- משחק אחד על כל המסך -----
-
-// מציגה את כל הניחושים והמשובים של משחק מההיסטוריה
-function showGameDetail(game) {
-    // הכותרת: סוג המשחק, ונגד מי (במשחקים נגד המחשב זה כבר כתוב בשם של סוג המשחק)
-    let title = modeName(game.mode);
-    if (game.mode == "regular" || game.mode == "network") {
-        title = title + " נגד " + game.opponent;
-    }
-    document.getElementById("detailTitle").textContent = title;
-
-    let winnerText = game.winner;
-    if (game.winner == currentUser) {
-        winnerText = game.winner + " (אתה)";
-    }
-    showMessage("detailInfo", formatDate(game.played_at) + " | מקומות: " + game.spots +
-        " | צבעים: " + game.colors + " | ניצח: " + winnerText);
-
-    let board = document.getElementById("detailBoard");
-    board.innerHTML = "";
-
-    // שורה ראשונה: הצירוף הסודי
-    let secretRow = document.createElement("div");
-    secretRow.className = "row";
-    let secretLabel = document.createElement("span");
-    secretLabel.className = "rowLabel";
-    secretLabel.textContent = "הצירוף";
-    secretRow.appendChild(secretLabel);
-    secretRow.appendChild(createSmallCubes(game.secret, game.spots));
-    board.appendChild(secretRow);
-
-    // שורה לכל ניחוש
-    for (let i = 0; i < game.rows.length; i++) {
-        board.appendChild(createDetailRow(game.rows[i], i + 1));
-    }
-
-    document.getElementById("gameDetail").style.display = "block";
-}
-
-// יוצרת שורה אחת: מספר הניחוש, הקוביות, והמשוב.
-// במשחק רגיל ובמשחק ברשת המשוב הוא קוביות צבעוניות (feedback),
-// ובמשחקים נגד המחשב הוא מספרים (bulls ו-hits).
-function createDetailRow(move, number) {
-    let row = document.createElement("div");
-    row.className = "row";
-
-    let label = document.createElement("span");
-    label.className = "rowLabel";
-    label.textContent = "ניחוש " + number;
-    row.appendChild(label);
-
-    let cubesArea = document.createElement("div");
-    cubesArea.className = "cubes";
-    for (let i = 0; i < move.guess.length; i++) {
-        let cube = document.createElement("div");
-        cube.className = "cube";
-        paintCube(cube, move.guess[i]);
-        cubesArea.appendChild(cube);
-    }
-    row.appendChild(cubesArea);
-
-    if (move.feedback != null) {
-        let feedbackArea = document.createElement("div");
-        feedbackArea.className = "feedback";
-        feedbackArea.textContent = "משוב:";
-        addFeedbackCubes(feedbackArea, move.feedback);
-        row.appendChild(feedbackArea);
-    } else {
-        let info = document.createElement("span");
-        info.className = "rowInfo";
-        info.textContent = "בול: " + move.bulls + " | פגיעה: " + move.hits;
-        row.appendChild(info);
-    }
-    return row;
-}
-
-// סוגרת את החלון של המשחק
-function closeGameDetail() {
-    document.getElementById("gameDetail").style.display = "none";
-}
-
-
-// ----- כשהדף נטען -----
-
-// אם הדף נפתח כקובץ (לחיצה כפולה) ולא דרך השרת - ההתחברות לא תעבוד, ומסבירים למה.
-// אחרת: אם המשתמש כבר התחבר בעבר - בודקים עם השרת שה-token עדיין טוב, ונכנסים ישר.
-function startPage() {
-    if (location.protocol == "file:") {
-        showMessage("loginMessage", "צריך לפתוח את המשחק דרך הכתובת של השרת (למשל הכתובת של האתר ב-Render), ולא כקובץ.");
-        document.getElementById("loginButton").style.display = "none";
-        return;
-    }
-
-    token = loadToken();
-    if (token == "") {
-        return;
-    }
-    apiRequest("GET", "/api/me", null, function (data) {
-        if (data.ok) {
-            enterGame(data.username, false);
-        } else {
-            token = "";
-            rememberToken("");
-        }
-    });
-}
-
-
-// ----- חיבור הכפתורים של חלק 5 לפונקציות -----
-document.getElementById("loginButton").addEventListener("click", loginClicked);
-document.getElementById("logoutButton").addEventListener("click", logoutClicked);
-document.getElementById("historyButton").addEventListener("click", historyClicked);
-document.getElementById("historyBackButton").addEventListener("click", newGameClicked);
-document.getElementById("detailCloseButton").addEventListener("click", closeGameDetail);
-
-// לחיצה על Enter בתיבת הסיסמה = לחיצה על "כניסה"
-document.getElementById("passwordInput").addEventListener("keydown", function (event) {
-    if (event.key == "Enter") {
-        loginClicked();
-    }
-});
-
-startPage();
