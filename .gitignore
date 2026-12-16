@@ -1,0 +1,3 @@
+# the database file (each computer has its own)
+game.db
+__pycache__/

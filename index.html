@@ -13,12 +13,13 @@
             min-height: 100vh;
             box-sizing: border-box;
             color: #2b2d42;
+            /* הצבעים של הרקע מגיעים מ"משתנים" (--spot1 וכו'), שכל ערכת צבעים משנה. ראו "ערכות צבעים" למטה */
             background:
-                radial-gradient(circle at 12% 18%, rgba(255, 170, 210, 0.8), transparent 38%),
-                radial-gradient(circle at 88% 22%, rgba(130, 215, 255, 0.85), transparent 40%),
-                radial-gradient(circle at 75% 85%, rgba(140, 235, 210, 0.6), transparent 38%),
-                radial-gradient(circle at 20% 90%, rgba(190, 165, 255, 0.85), transparent 42%),
-                linear-gradient(135deg, #8fa8ff 0%, #b39cf2 55%, #e9a8dc 100%);
+                radial-gradient(circle at 12% 18%, var(--spot1), transparent 38%),
+                radial-gradient(circle at 88% 22%, var(--spot2), transparent 40%),
+                radial-gradient(circle at 75% 85%, var(--spot3), transparent 38%),
+                radial-gradient(circle at 20% 90%, var(--spot4), transparent 42%),
+                linear-gradient(135deg, var(--start), var(--end));
             background-attachment: fixed;
             overflow-x: hidden;           /* כדי שמסך שנכנס מהצד לא יגרום לגלילה הצידה */
         }
@@ -399,6 +400,258 @@
         }
 
         /* =====================================================================
+           ערכות צבעים - המשתמש בוחר אחת במסך ההתחברות.
+           כל ערכה היא class על ה-body, והיא רק משנה את צבעי הרקע (המשתנים).
+           ===================================================================== */
+
+        /* סגול - ערכת ברירת המחדל */
+        body {
+            --spot1: rgba(255, 170, 210, 0.8);
+            --spot2: rgba(130, 215, 255, 0.85);
+            --spot3: rgba(140, 235, 210, 0.6);
+            --spot4: rgba(190, 165, 255, 0.85);
+            --start: #8fa8ff;
+            --end: #e9a8dc;
+        }
+
+        /* אוקיינוס - כחול וטורקיז */
+        body.ocean {
+            --spot1: rgba(120, 230, 255, 0.85);
+            --spot2: rgba(90, 160, 255, 0.8);
+            --spot3: rgba(110, 240, 200, 0.7);
+            --spot4: rgba(60, 120, 230, 0.75);
+            --start: #5fa8f5;
+            --end: #4fd1c5;
+        }
+
+        /* שקיעה - כתום, ורוד וצהוב */
+        body.sunset {
+            --spot1: rgba(255, 200, 120, 0.85);
+            --spot2: rgba(255, 130, 150, 0.8);
+            --spot3: rgba(255, 230, 140, 0.7);
+            --spot4: rgba(240, 110, 170, 0.75);
+            --start: #ff9a6b;
+            --end: #f06292;
+        }
+
+        /* יער - ירוק */
+        body.forest {
+            --spot1: rgba(190, 240, 140, 0.8);
+            --spot2: rgba(110, 210, 160, 0.8);
+            --spot3: rgba(230, 240, 150, 0.6);
+            --spot4: rgba(70, 170, 120, 0.75);
+            --start: #66bb6a;
+            --end: #26a69a;
+        }
+
+        /* ממתק - ורוד וסגול בהיר */
+        body.candy {
+            --spot1: rgba(255, 180, 230, 0.85);
+            --spot2: rgba(255, 220, 160, 0.75);
+            --spot3: rgba(200, 180, 255, 0.75);
+            --spot4: rgba(255, 140, 200, 0.75);
+            --start: #ff9ad5;
+            --end: #b99aff;
+        }
+
+        /* ===== מצב כהה =====
+           אותה ערכת צבעים, אבל הרקע כהה (color-mix מערבב את הצבע עם צבע כהה מאוד),
+           והטקסט והזכוכית בהירים על רקע כהה. */
+        body.dark {
+            color: #ecebff;
+            background:
+                radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--spot1) 40%, transparent), transparent 38%),
+                radial-gradient(circle at 88% 22%, color-mix(in srgb, var(--spot2) 40%, transparent), transparent 40%),
+                radial-gradient(circle at 75% 85%, color-mix(in srgb, var(--spot3) 35%, transparent), transparent 38%),
+                radial-gradient(circle at 20% 90%, color-mix(in srgb, var(--spot4) 40%, transparent), transparent 42%),
+                linear-gradient(135deg, color-mix(in srgb, var(--start) 25%, #0b0a18), color-mix(in srgb, var(--end) 25%, #0b0a18));
+            background-attachment: fixed;
+        }
+
+        body.dark .screen {
+            background: linear-gradient(145deg, rgba(40, 35, 70, 0.55), rgba(20, 18, 40, 0.45));
+            border-color: rgba(255, 255, 255, 0.15);
+            border-top-color: rgba(255, 255, 255, 0.35);
+        }
+
+        body.dark h2 {
+            background: linear-gradient(90deg, #d9d4ff, #8fb4ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+
+        body.dark h3,
+        body.dark .legend,
+        body.dark .rowInfo,
+        body.dark button,
+        body.dark select,
+        body.dark input {
+            color: #ecebff;
+        }
+
+        /* האפשרויות ברשימה נפתחת מופיעות על רקע לבן - לכן הטקסט שלהן כהה */
+        body.dark option {
+            color: #2b2d42;
+        }
+
+        /* ===== הפנס: עיגול אור סביב העכבר - רק במצב כהה =====
+           שכבה שקופה מעל כל הדף: בהירה סביב העכבר, וכהה יותר רחוק ממנו.
+           --x ו---y = המקום של העכבר. ה-JavaScript מעדכן אותם כשהעכבר זז.
+           pointer-events: none = השכבה לא מפריעה ללחוץ על כפתורים שמתחתיה. */
+        #torch {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 100;
+            background: radial-gradient(circle 150px at var(--x, 50%) var(--y, 50%),
+                rgba(255, 240, 200, 0.18) 0%,
+                rgba(255, 240, 200, 0.06) 45%,
+                rgba(0, 0, 0, 0.45) 100%);
+        }
+
+        body.dark #torch {
+            display: block;
+        }
+
+        /* ===== מסך ההתחברות ===== */
+        input[type="password"] {
+            font-size: 16px;
+            padding: 5px 8px;
+            background-color: rgba(255, 255, 255, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            color: #2b2d42;
+        }
+
+        #loginButton, #playButton {
+            background-color: rgba(90, 140, 255, 0.25);
+            --glow: rgba(90, 140, 255, 0.45);
+        }
+
+        #registerButton {
+            background-color: rgba(60, 190, 110, 0.25);
+            --glow: rgba(60, 190, 110, 0.45);
+        }
+
+        #logoutButton {
+            background-color: rgba(255, 120, 170, 0.2);
+            --glow: rgba(255, 120, 170, 0.45);
+        }
+
+        /* הכפתור של המצב או של ערכת הצבעים שנבחרו כרגע */
+        .chosen {
+            box-shadow: 0 0 0 3px white, 0 0 0 6px rgba(60, 40, 120, 0.5);
+        }
+
+        /* כפתורי ערכות הצבעים: עיגולים עם הצבעים של הערכה */
+        .themeButton {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            padding: 0;
+            margin: 0 4px;
+        }
+
+        #themePurple { background: linear-gradient(135deg, #8fa8ff, #e9a8dc); }
+        #themeOcean  { background: linear-gradient(135deg, #5fa8f5, #4fd1c5); }
+        #themeSunset { background: linear-gradient(135deg, #ff9a6b, #f06292); }
+        #themeForest { background: linear-gradient(135deg, #66bb6a, #26a69a); }
+        #themeCandy  { background: linear-gradient(135deg, #ff9ad5, #b99aff); }
+
+        /* ===== מסך הבית ===== */
+
+        /* "שלום, השם" - כל אות קופצת בנפרד, אחת אחרי השנייה */
+        .welcome {
+            text-align: center;
+            font-size: 40px;
+            margin: 10px 0 4px 0;
+        }
+
+        .welcome span span {
+            display: inline-block;          /* כדי שאפשר יהיה להזיז ולהגדיל כל אות בנפרד */
+            animation: letterIn 0.5s ease-out both;
+        }
+
+        @keyframes letterIn {
+            0%   { opacity: 0; transform: translateY(-30px) scale(0.3) rotate(-20deg); }
+            70%  { opacity: 1; transform: translateY(4px) scale(1.2) rotate(5deg); }
+            100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+        }
+
+        .homeSubtitle {
+            text-align: center;
+            margin-top: 0;
+        }
+
+        /* שלושת הכרטיסים של הסטטיסטיקה */
+        .statsRow {
+            display: flex;
+            gap: 12px;
+            margin: 18px 0;
+        }
+
+        .statCard {
+            flex: 1;                        /* שלושת הכרטיסים באותו רוחב */
+            text-align: center;
+            padding: 12px 6px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.1));
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 14px;
+            animation: popIn 0.5s ease-out both;
+        }
+
+        .statCard:nth-child(2) { animation-delay: 0.1s; }
+        .statCard:nth-child(3) { animation-delay: 0.2s; }
+
+        body.dark .statCard {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+        }
+
+        .statNumber {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        #playButton {
+            display: block;
+            margin: 0 auto 10px auto;
+            font-size: 20px;
+            padding: 12px 40px;
+        }
+
+        /* משחק אחד ברשימת המשחקים האחרונים */
+        .recentGame {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+            animation: rowIn 0.35s ease-out both;
+        }
+
+        .smallCube {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            border-radius: 5px;
+            background-color: white;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            color: #888888;
+        }
+
+        .recentResult {
+            font-weight: bold;
+            margin-right: auto;             /* דוחף את התוצאה לצד השמאלי של השורה */
+        }
+
+        /* =====================================================================
            אנימציות - כל אנימציה רצה פעם אחת בלבד (כשמשהו מופיע), ולא כל הזמן
            ===================================================================== */
 
@@ -467,7 +720,8 @@
 
         /* מי שביקש במחשב "פחות אנימציות" - בלי אנימציות */
         @media (prefers-reduced-motion: reduce) {
-            .screen, .row, .fbCube, .colorButton.selected, .win, .lose {
+            .screen, .row, .fbCube, .colorButton.selected, .win, .lose,
+            .welcome span span, .statCard, .recentGame {
                 animation: none;
             }
         }
@@ -475,10 +729,63 @@
 </head>
 <body>
 
+    <!-- הפנס: עיגול אור סביב העכבר (מופיע רק במצב כהה) -->
+    <div id="torch"></div>
+
     <h1>בול פגיעה - יאיר טפר</h1>
 
+    <!-- מסך 0: התחברות -->
+    <div id="loginScreen" class="screen">
+        <h2>ברוכים הבאים!</h2>
+
+        <div class="setting">
+            <label for="usernameInput">שם משתמש:</label>
+            <input type="text" id="usernameInput" maxlength="15">
+        </div>
+        <div class="setting">
+            <label for="passwordInput">סיסמה:</label>
+            <input type="password" id="passwordInput">
+        </div>
+
+        <button id="loginButton">התחבר</button>
+        <button id="registerButton">צור חשבון חדש</button>
+        <div id="loginMessage" class="message"></div>
+
+        <h3>בחר עיצוב</h3>
+        <div class="setting">
+            <button id="lightButton">☀️ בהיר</button>
+            <button id="darkButton">🌙 כהה</button>
+        </div>
+        <div class="setting">
+            <button class="themeButton" id="themePurple" title="סגול"></button>
+            <button class="themeButton" id="themeOcean" title="אוקיינוס"></button>
+            <button class="themeButton" id="themeSunset" title="שקיעה"></button>
+            <button class="themeButton" id="themeForest" title="יער"></button>
+            <button class="themeButton" id="themeCandy" title="ממתק"></button>
+        </div>
+    </div>
+
+    <!-- מסך הבית: אחרי ההתחברות -->
+    <div id="homeScreen" class="screen" style="display: none;">
+        <div id="welcomeTitle" class="welcome"></div>
+        <p class="homeSubtitle legend">מוכן לשחק?</p>
+
+        <div class="statsRow">
+            <div class="statCard"><div class="statNumber" id="statGames">0</div>משחקים</div>
+            <div class="statCard"><div class="statNumber" id="statWins">0</div>ניצחונות</div>
+            <div class="statCard"><div class="statNumber" id="statLosses">0</div>הפסדים</div>
+        </div>
+
+        <button id="playButton">בוא נשחק!</button>
+
+        <h3>המשחקים האחרונים שלך</h3>
+        <div id="recentGames"></div>
+
+        <button id="logoutButton">התנתק</button>
+    </div>
+
     <!-- מסך 1: הגדרות המשחק -->
-    <div id="settingsScreen" class="screen">
+    <div id="settingsScreen" class="screen" style="display: none;">
         <h2>הגדרות משחק</h2>
 
         <div class="setting">

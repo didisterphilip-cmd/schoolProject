@@ -25,6 +25,7 @@ let attempt = 0;           // מספר הניסיון הנוכחי (1, 2, 3 ...)
 let selectedColor = 0;     // הצבע שהשחקן בחר כרגע מהלוח (0 = עדיין לא נבחר צבע)
 let gameOver = false;      // האם המשחק נגמר (ניצחון או הפסד)
 let currentFeedbackArea;   // אזור המשוב של השורה הנוכחית (שם יוצגו קוביות המשוב)
+let gameRows = [];         // כל הניחושים והמשובים של המשחק - נשמרים במסד הנתונים בסוף המשחק
 
 
 // ----- פונקציות עזר -----
@@ -38,6 +39,8 @@ function showScreen(screenId) {
     document.getElementById("networkScreen").style.display = "none";
     document.getElementById("computerModeScreen").style.display = "none";
     document.getElementById("paperScreen").style.display = "none";
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("homeScreen").style.display = "none";
     document.getElementById(screenId).style.display = "block";
 }
 
@@ -252,6 +255,7 @@ function confirmSecretClicked() {
 // מאפסת את כל המשתנים ומתחילה משחק חדש
 function startGame() {
     attempt = 0;
+    gameRows = [];
     gameOver = false;
     selectedColor = 0;
 
@@ -355,6 +359,9 @@ function guessButtonClicked() {
     let feedback = getFeedback(currentGuess);
     showFeedback(feedback);
 
+    // זוכרים את הניחוש והמשוב, כדי לשמור אותם במסד הנתונים בסוף המשחק
+    gameRows.push({ guess: copyArray(currentGuess), feedback: feedback });
+
     // סופרים כמה קוביות ירוקות יש במשוב
     let greenCount = 0;
     for (let i = 0; i < feedback.length; i++) {
@@ -404,6 +411,9 @@ function showFeedback(feedback) {
 // מסיימת את המשחק. won = true אם השחקן ניצח, false אם הפסיד.
 function endGame(won) {
     gameOver = true;
+
+    // שומרים את המשחק במסד הנתונים (הפונקציה saveGame נמצאת בחלק 5)
+    saveGame("regular", secret, gameRows, won);
     document.getElementById("guessButton").style.display = "none";
 
     let endMessage = document.getElementById("endMessage");
@@ -428,7 +438,7 @@ function endGame(won) {
 
 // פועלת כשלוחצים על "משחק חדש" - חוזרים למסך ההגדרות
 function newGameClicked() {
-    showScreen("settingsScreen");
+    showHomeScreen();     // חוזרים למסך הבית (הפונקציה נמצאת בחלק 5)
 }
 
 
@@ -476,6 +486,7 @@ let playerCode = [];          // הצירוף שהשחקן בונה (0 = קוב�
 let computerGuess = [];       // הניחוש הבא שהמחשב ינחש
 let computerAttempts = 0;     // כמה ניחושים המחשב כבר עשה
 let computerPlaying = false;  // האם המחשב כבר התחיל לנחש (ואז אסור לשנות את הצירוף)
+let computerRows = [];        // כל הניחושים של המחשב והמשובים - נשמרים במסד הנתונים בסוף
 
 
 // ----- פונקציות עזר לחלק 2 -----
@@ -531,6 +542,7 @@ function computerButtonClicked() {
     playerCode = createEmptyArray();
     computerAttempts = 0;
     computerPlaying = false;
+    computerRows = [];
     selectedColor = 0;
 
     // בונים את לוח הצבעים ואת הקוביות הריקות של הצירוף
@@ -654,12 +666,16 @@ function computerNextClicked() {
     // מציגים שורה עם הניחוש והמשוב. info = הטקסט של בול ופגיעה בשורה הזו.
     let info = addComputerRow(computerGuess, bulls, hits);
 
+    // זוכרים את הניחוש והמשוב, כדי לשמור אותם במסד הנתונים בסוף המשחק
+    computerRows.push({ guess: copyArray(computerGuess), bulls: bulls, hits: hits });
+
     // אם כל המקומות בול - המחשב ניצח
     if (bulls == numSpots) {
         document.getElementById("computerNextButton").style.display = "none";
         let endMessage = document.getElementById("computerEndMessage");
         endMessage.className = "lose";
         endMessage.textContent = "המחשב פיצח את הצירוף שלך! מספר ניסיונות: " + computerAttempts;
+        saveGame("computer", playerCode, computerRows, false);
         return;
     }
 
@@ -675,6 +691,7 @@ function computerNextClicked() {
         let endMessage = document.getElementById("computerEndMessage");
         endMessage.className = "win";
         endMessage.textContent = "ניצחת! המחשב לא הצליח לפצח את הצירוף שלך ב-" + maxAttempts + " ניסיונות.";
+        saveGame("computer", playerCode, computerRows, true);
         return;
     }
 
@@ -820,6 +837,7 @@ let netAttempt = 0;         // מספר הניסיון הנוכחי
 let netWaiting = false;     // האם המנחש מחכה לתשובה מהשרת (כדי שלא ישלח פעמיים)
 let netGameOver = false;    // האם המשחק ברשת נגמר
 let netFeedbackArea;        // אזור המשוב של השורה הנוכחית של המנחש
+let netRows = [];           // כל הניחושים והמשובים - נשמרים במסד הנתונים בסוף המשחק
 
 
 // ----- פתיחת המסך וחיבור לשרת -----
@@ -838,6 +856,7 @@ function networkButtonClicked() {
 
     // מאפסים את המסך: רואים רק את החלק של החיבור לשרת
     myRole = "";
+    netRows = [];
     netGameOver = false;
     netWaiting = false;
     document.getElementById("netConnectPart").style.display = "block";
@@ -1100,6 +1119,9 @@ function netGuessClicked() {
 
 // מציגה את המשוב שהשרת שלח
 function showNetFeedback(guess, feedback, attempt) {
+    // זוכרים את הניחוש והמשוב, כדי לשמור אותם במסד הנתונים בסוף המשחק
+    netRows.push({ guess: guess, feedback: feedback });
+
     if (myRole == "guesser") {
         // המנחש: מוסיפים את קוביות המשוב לשורה הנוכחית
         addFeedbackCubes(netFeedbackArea, feedback);
@@ -1157,6 +1179,11 @@ function addFeedbackCubes(feedbackArea, feedback) {
 // מסיימת את המשחק ברשת. ההודעה שונה לכל שחקן.
 function endNetGame(won, attempt, secretCode) {
     netGameOver = true;
+
+    // won = האם המנחש פיצח את הצירוף. אני ניצחתי אם אני המנחש והוא פיצח,
+    // או אם אני יוצר הצירוף והמנחש לא הצליח.
+    let iWon = (myRole == "guesser" && won) || (myRole == "creator" && !won);
+    saveGame("network", secretCode, netRows, iWon);
     document.getElementById("netGuessButton").style.display = "none";
     let endMessage = document.getElementById("netEndMessage");
 
@@ -1197,7 +1224,7 @@ function netNewGameClicked() {
     if (socket != null) {
         socket.close();
     }
-    showScreen("settingsScreen");
+    showHomeScreen();
 }
 
 
@@ -1548,6 +1575,19 @@ function startFixing() {
 // מסיימת את המשחק ומציגה הודעה. className = "win" או "lose" (קובע את צבע ההודעה)
 function endPaperGame(text, className) {
     paperGameOver = true;
+
+    // שומרים את המשחק במסד הנתונים. className == "win" אומר שהשחקן ניצח.
+    // את הצירוף המחשב לא יודע (הוא על הדף!) - הוא ידוע רק אם המחשב ניחש אותו (הניחוש האחרון).
+    let rows = [];
+    for (let i = 0; i < paperGuesses.length; i++) {
+        rows.push({ guess: paperGuesses[i], bulls: Number(paperBullsSelects[i].value),
+                    hits: Number(paperHitsSelects[i].value) });
+    }
+    let code = null;
+    if (className != "win") {
+        code = paperGuesses[paperGuesses.length - 1];
+    }
+    saveGame("paper", code, rows, className == "win");
     document.getElementById("paperSendButton").style.display = "none";
     let endMessage = document.getElementById("paperEndMessage");
     endMessage.className = className;
@@ -1562,3 +1602,335 @@ document.getElementById("computerModeBackButton").addEventListener("click", newG
 document.getElementById("paperStartButton").addEventListener("click", paperStartClicked);
 document.getElementById("paperSendButton").addEventListener("click", paperSendClicked);
 document.getElementById("paperNewGameButton").addEventListener("click", newGameClicked);
+
+
+// =====================================================================
+// =====================================================================
+// =====================================================================
+//
+//         חלק 5: התחברות, מסך הבית, שמירת משחקים ועיצוב
+//      (מדבר עם web_server.py, ששומר הכל במסד הנתונים database.py)
+//
+// =====================================================================
+// =====================================================================
+// =====================================================================
+
+// איך האתר מדבר עם השרת?
+// בעזרת fetch: שולחים לשרת בקשה עם מידע (JSON), והשרת עונה.
+// התשובה מגיעה אחרי זמן מה, ולכן נותנים ל-fetch פונקציה שתרוץ כשהתשובה מגיעה (בעזרת then).
+
+
+// ----- משתנים של חלק 5 -----
+
+let currentUser = "";       // שם המשתמש המחובר
+let colorTheme = "";        // ערכת הצבעים: "" (סגול), "ocean", "sunset", "forest" או "candy"
+let darkMode = false;       // האם המצב הכהה פועל
+
+
+// ----- שליחת בקשה לשרת -----
+
+// שולחת לשרת מידע (data) לכתובת url, ומפעילה את onDone עם התשובה של השרת.
+// למשל: sendToWebServer("/login", { username: "dana", password: "1234" }, function (answer) { ... })
+function sendToWebServer(url, data, onDone) {
+    fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)                  // הופכים את המידע לטקסט JSON
+    })
+        .then(function (response) {
+            return response.json();                 // הופכים את התשובה (טקסט JSON) לאובייקט
+        })
+        .then(function (answer) {
+            onDone(answer);
+        })
+        .catch(function () {
+            onDone({ ok: false, message: "אין חיבור לשרת. בדוק ש-web_server.py פועל." });
+        });
+}
+
+
+// ----- התחברות ויצירת חשבון -----
+
+// פועלת כשלוחצים על "צור חשבון חדש"
+function registerClicked() {
+    let username = document.getElementById("usernameInput").value.trim();
+    let password = document.getElementById("passwordInput").value;
+
+    sendToWebServer("/register", { username: username, password: password }, function (answer) {
+        if (answer.ok) {
+            showMessage("loginMessage", "החשבון נוצר! עכשיו אפשר להתחבר.");
+        } else {
+            showMessage("loginMessage", answer.message);
+        }
+    });
+}
+
+// פועלת כשלוחצים על "התחבר"
+function loginClicked() {
+    let username = document.getElementById("usernameInput").value.trim();
+    let password = document.getElementById("passwordInput").value;
+
+    sendToWebServer("/login", { username: username, password: password }, function (answer) {
+        if (answer.ok) {
+            currentUser = username;
+            document.getElementById("passwordInput").value = "";
+            showMessage("loginMessage", "");
+            showHomeScreen();
+        } else {
+            showMessage("loginMessage", answer.message);
+        }
+    });
+}
+
+// פועלת כשלוחצים על "התנתק"
+function logoutClicked() {
+    currentUser = "";
+    showScreen("loginScreen");
+}
+
+
+// ----- מסך הבית -----
+
+// מציגה את מסך הבית: "שלום" עם השם, הסטטיסטיקה, והמשחקים האחרונים מתוך מסד הנתונים
+function showHomeScreen() {
+    showWelcome(currentUser);
+    showScreen("homeScreen");
+
+    sendToWebServer("/games", { username: currentUser }, function (answer) {
+        if (!answer.ok) {
+            return;
+        }
+        let games = answer.games;
+
+        // סופרים ניצחונות
+        let wins = 0;
+        for (let i = 0; i < games.length; i++) {
+            if (games[i].won) {
+                wins = wins + 1;
+            }
+        }
+        document.getElementById("statGames").textContent = games.length;
+        document.getElementById("statWins").textContent = wins;
+        document.getElementById("statLosses").textContent = games.length - wins;
+
+        // מציגים את 5 המשחקים האחרונים
+        let list = document.getElementById("recentGames");
+        list.innerHTML = "";
+        if (games.length == 0) {
+            list.textContent = "עוד לא שיחקת. בוא נתחיל!";
+        }
+        for (let i = 0; i < games.length && i < 5; i++) {
+            list.appendChild(createRecentGame(games[i]));
+        }
+    });
+}
+
+// כותבת "שלום, השם!" - כל אות בתוך span משלה, כדי שכל אות תקפוץ בנפרד (ב-CSS).
+// הטקסט בנוי משלושה חלקים: "שלום, " + השם + "!".
+// השם בחלק נפרד עם dir="auto" (כיוון הכתיבה לפי השם עצמו), כדי ששם באנגלית לא יופיע הפוך.
+let letterNumber = 0;     // סופר את האותיות, כדי שכל אות תקפוץ קצת אחרי הקודמת
+
+function showWelcome(name) {
+    let title = document.getElementById("welcomeTitle");
+    title.innerHTML = "";
+    letterNumber = 0;
+    title.appendChild(createAnimatedText("שלום, "));
+
+    let namePart = createAnimatedText(name);
+    namePart.setAttribute("dir", "auto");
+    title.appendChild(namePart);
+
+    title.appendChild(createAnimatedText("!"));
+}
+
+// יוצרת span שבתוכו כל אות של הטקסט נמצאת ב-span משלה, עם השהייה קצת יותר ארוכה מהאות הקודמת
+function createAnimatedText(text) {
+    let part = document.createElement("span");
+    for (let i = 0; i < text.length; i++) {
+        let letter = document.createElement("span");
+        if (text[i] == " ") {
+            letter.innerHTML = "&nbsp;";            // רווח שלא נעלם
+        } else {
+            letter.textContent = text[i];
+        }
+        letter.style.animationDelay = (letterNumber * 0.07) + "s";
+        letterNumber = letterNumber + 1;
+        part.appendChild(letter);
+    }
+    return part;
+}
+
+// יוצרת שורה של משחק אחד: סוג המשחק, הצירוף, התאריך, וניצחון/הפסד
+function createRecentGame(game) {
+    let row = document.createElement("div");
+    row.className = "recentGame";
+
+    let mode = document.createElement("span");
+    mode.textContent = modeName(game.mode);
+    row.appendChild(mode);
+
+    // הצירוף: קוביות קטנות. אם הצירוף לא ידוע (null) - סימני שאלה
+    let cubes = document.createElement("div");
+    cubes.className = "cubes";
+    for (let i = 0; i < game.guesses[0].guess.length; i++) {
+        let cube = document.createElement("div");
+        cube.className = "smallCube";
+        if (game.secret == null) {
+            cube.textContent = "?";
+        } else {
+            paintCube(cube, game.secret[i]);
+        }
+        cubes.appendChild(cube);
+    }
+    row.appendChild(cubes);
+
+    let date = document.createElement("span");
+    date.className = "legend";
+    date.textContent = game.date;
+    row.appendChild(date);
+
+    let result = document.createElement("span");
+    if (game.won) {
+        result.className = "recentResult win";
+        result.textContent = "ניצחת";
+    } else {
+        result.className = "recentResult lose";
+        result.textContent = "הפסדת";
+    }
+    row.appendChild(result);
+    return row;
+}
+
+// שם בעברית לכל סוג משחק
+function modeName(mode) {
+    if (mode == "regular") {
+        return "משחק רגיל";
+    } else if (mode == "computer") {
+        return "נגד המחשב";
+    } else if (mode == "paper") {
+        return "צירוף על דף";
+    }
+    return "משחק ברשת";
+}
+
+
+// ----- שמירת משחק -----
+
+// שולחת לשרת משחק שנגמר, והשרת שומר אותו במסד הנתונים.
+// mode = סוג המשחק, secretCode = הצירוף, rows = כל הניחושים, won = האם המשתמש ניצח
+function saveGame(mode, secretCode, rows, won) {
+    if (currentUser == "" || rows.length == 0) {
+        return;
+    }
+    let game = { username: currentUser, mode: mode, secret: secretCode, guesses: rows, won: won };
+    sendToWebServer("/save_game", game, function (answer) {
+        // אין צורך לעשות כלום - המשחק נשמר
+    });
+}
+
+
+// ----- עיצוב: ערכת צבעים ומצב כהה -----
+
+// מחילה את העיצוב על הדף: ה-class של ה-body הוא ערכת הצבעים, ועוד "dark" במצב כהה
+function applyTheme() {
+    let classes = colorTheme;
+    if (darkMode) {
+        classes = classes + " dark";
+    }
+    document.body.className = classes;
+
+    // מסמנים את הכפתורים שנבחרו
+    markChosen("lightButton", !darkMode);
+    markChosen("darkButton", darkMode);
+    markChosen("themePurple", colorTheme == "");
+    markChosen("themeOcean", colorTheme == "ocean");
+    markChosen("themeSunset", colorTheme == "sunset");
+    markChosen("themeForest", colorTheme == "forest");
+    markChosen("themeCandy", colorTheme == "candy");
+
+    // זוכרים את הבחירה בדפדפן, כדי שהיא תישאר גם בפעם הבאה
+    // (try ו-catch - כי בחלק מהדפדפנים אסור לשמור, ואז פשוט לא שומרים)
+    try {
+        localStorage.setItem("colorTheme", colorTheme);
+        localStorage.setItem("darkMode", darkMode);
+    } catch (error) {
+    }
+}
+
+// מוסיפה או מורידה את הסימון "נבחר" מכפתור
+function markChosen(buttonId, isChosen) {
+    if (isChosen) {
+        document.getElementById(buttonId).classList.add("chosen");
+    } else {
+        document.getElementById(buttonId).classList.remove("chosen");
+    }
+}
+
+// מחברת כפתור של ערכת צבעים: לחיצה עליו בוחרת את הערכה
+function connectThemeButton(buttonId, themeName) {
+    document.getElementById(buttonId).addEventListener("click", function () {
+        colorTheme = themeName;
+        applyTheme();
+    });
+}
+
+
+// ----- הפנס במצב כהה -----
+
+// כל פעם שהעכבר זז, מעדכנים את המקום של עיגול האור (המשתנים --x ו---y ב-CSS)
+function moveTorch(event) {
+    let torch = document.getElementById("torch");
+    torch.style.setProperty("--x", event.clientX + "px");
+    torch.style.setProperty("--y", event.clientY + "px");
+}
+
+
+// ----- כשהדף נטען -----
+
+function startPage() {
+    // טוענים את העיצוב ששמרנו בפעם הקודמת
+    try {
+        let savedTheme = localStorage.getItem("colorTheme");
+        if (savedTheme != null) {
+            colorTheme = savedTheme;
+        }
+        darkMode = localStorage.getItem("darkMode") == "true";
+    } catch (error) {
+    }
+    applyTheme();
+
+    // במשחק ברשת: כתובת השרת היא המחשב שממנו נפתח האתר
+    if (location.hostname != "") {
+        document.getElementById("serverAddress").value = location.hostname;
+    }
+
+    // אם פתחו את הקובץ בלחיצה כפולה (ולא דרך השרת) - ההתחברות לא תעבוד, ומסבירים למה
+    if (location.protocol == "file:") {
+        showMessage("loginMessage", "כדי להתחבר צריך להפעיל את web_server.py ולפתוח בדפדפן את http://localhost:8000");
+    }
+}
+
+
+// ----- חיבור הכפתורים של חלק 5 לפונקציות -----
+document.getElementById("loginButton").addEventListener("click", loginClicked);
+document.getElementById("registerButton").addEventListener("click", registerClicked);
+document.getElementById("logoutButton").addEventListener("click", logoutClicked);
+document.getElementById("playButton").addEventListener("click", function () {
+    showScreen("settingsScreen");
+});
+document.getElementById("lightButton").addEventListener("click", function () {
+    darkMode = false;
+    applyTheme();
+});
+document.getElementById("darkButton").addEventListener("click", function () {
+    darkMode = true;
+    applyTheme();
+});
+connectThemeButton("themePurple", "");
+connectThemeButton("themeOcean", "ocean");
+connectThemeButton("themeSunset", "sunset");
+connectThemeButton("themeForest", "forest");
+connectThemeButton("themeCandy", "candy");
+document.addEventListener("mousemove", moveTorch);
+
+startPage();
