@@ -4,10 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>בול פגיעה - יאיר טפר</title>
+    <!-- הגופן Rubik מ-Google Fonts: גופן עגול וחלק שתומך בעברית -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
         /* ===== רקע הדף: צבעים רכים כדי שאפקט הזכוכית יבלוט ===== */
         body {
-            font-family: Arial, sans-serif;
+            font-family: "Rubik", Arial, sans-serif;   /* Rubik, ואם אין אינטרנט - Arial */
             margin: 0;
             padding: 20px;
             min-height: 100vh;
@@ -98,6 +102,11 @@
             box-shadow:
                 0 10px 26px rgba(60, 40, 120, 0.16),
                 inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        /* כפתורים, תיבות ורשימות לא מקבלים לבד את הגופן של הדף - אז אומרים להם לרשת אותו */
+        button, input, select {
+            font-family: inherit;
         }
 
         .setting {
@@ -524,7 +533,7 @@
             pointer-events: none;
             z-index: 100;
             /* מרכז בהיר וחם, שוליים רכים, ומחוץ לעיגול - חושך */
-            background: radial-gradient(circle 170px at var(--x, 50%) var(--y, 50%),
+            background: radial-gradient(circle 90px at var(--x, 50%) var(--y, 50%),
                 rgba(255, 244, 214, 0.38) 0%,
                 rgba(255, 244, 214, 0.22) 40%,
                 rgba(255, 244, 214, 0.08) 70%,
