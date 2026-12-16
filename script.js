@@ -1979,16 +1979,6 @@ function connectThemeButton(buttonId, themeName) {
 }
 
 
-// ----- הפנס במצב כהה -----
-
-// כל פעם שהעכבר זז, מעדכנים את המקום של עיגול האור (המשתנים --x ו---y ב-CSS)
-function moveTorch(event) {
-    let torch = document.getElementById("torch");
-    torch.style.setProperty("--x", event.clientX + "px");
-    torch.style.setProperty("--y", event.clientY + "px");
-}
-
-
 // ----- כשהדף נטען -----
 
 function startPage() {
@@ -2053,6 +2043,5 @@ connectThemeButton("themeSky", "sky");
 connectThemeButton("themeSea", "sea");
 connectThemeButton("themeForest", "forest");
 connectThemeButton("themeSand", "sand");
-document.addEventListener("mousemove", moveTorch);
 
 startPage();
